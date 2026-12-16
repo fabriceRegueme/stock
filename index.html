@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestion des stocks – Consommables</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#667085;--bd:#d8dce3;--acc:#1f3864;--inb:#DAF2D0;--ok:#0b7a3b;--okb:#d8f3e2;--wa:#9a5b00;--wab:#ffe6bd;--ko:#a4161a;--kob:#fbd0d0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1c2029;--tx:#e8eaf0;--mut:#9aa3b2;--bd:#343b48;--acc:#7da2e8;--inb:#25402a;--ok:#6fdc9a;--okb:#16382a;--wa:#ffc266;--wab:#41301a;--ko:#ff8f93;--kob:#43191b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171d;--card:#1c2029;--tx:#e8eaf0;--mut:#9aa3b2;--bd:#343b48;--acc:#7da2e8;--inb:#25402a;--ok:#6fdc9a;--okb:#16382a;--wa:#ffc266;--wab:#41301a;--ko:#ff8f93;--kob:#43191b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 Arial,Helvetica,sans-serif}
+main{max-width:1800px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}
+.sub{color:var(--mut);font-size:12px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px}
+.k b{display:block;font-size:20px;color:var(--acc)}.k span{color:var(--mut);font-size:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 8px}
+button{background:var(--acc);color:var(--bg);border-color:var(--acc);cursor:pointer;font-weight:bold}
+.bar input[type=search]{flex:1;min-width:180px}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:1100px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+th{background:var(--acc);color:var(--bg);font-size:12px}
+td.n,th.n{text-align:right}td.d{white-space:normal;min-width:420px;font-weight:bold}
+#v-stock th:nth-child(5),#v-stock td:nth-child(5),#v-inv th:nth-child(3),#v-inv td:nth-child(3){width:120px;max-width:120px;white-space:normal;font-size:12px;line-height:1.2;word-break:break-word}
+td input{width:100%;min-width:84px;text-align:right;background:var(--inb)}
+td input[data-k=st],td input[data-k=c],td input[data-k=m]{width:calc(8ch + 18px);min-width:0;padding:6px 6px;-moz-appearance:textfield}
+td input[data-k=st]::-webkit-inner-spin-button,td input[data-k=c]::-webkit-inner-spin-button,td input[data-k=m]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.wrap th:nth-child(n+9):nth-child(-n+11),.wrap td:nth-child(n+9):nth-child(-n+11){width:1%}
+td select{background:var(--inb);padding:6px 4px}
+#menubar{display:flex;gap:2px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:2px 4px;margin:0 0 10px;position:sticky;top:0;z-index:40}
+.mbn{position:relative}
+.mbt{background:none;color:var(--tx);border:0;padding:6px 12px;font-weight:normal;border-radius:6px}
+.mbt:hover,.mbt.on{background:var(--bg);color:var(--tx)}
+.mbd{position:absolute;left:0;top:100%;min-width:300px;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px;z-index:50}
+.mbi{display:block;width:100%;text-align:left;background:none;color:var(--tx);border:0;padding:6px 14px 6px 28px;font-weight:normal;position:relative;border-radius:4px;white-space:nowrap}
+.mbi:hover{background:var(--bg)}
+.mbi.chk::before{content:"✓";position:absolute;left:9px;color:var(--acc);font-weight:bold}
+.mbd hr{border:0;border-top:1px solid var(--bd);margin:4px 0}
+.mbl{padding:4px 14px;font-size:11px;color:var(--mut);text-transform:uppercase}
+.dvn{display:none;margin:8px 0;font-size:12px}body.dv .dvn{display:block}
+body.dv .doc thead th:nth-child(n+4),body.dv .doc #bt td:nth-child(n+4){display:none}
+body.dv .doc .tt{display:none}body.dv .doc .bot{grid-template-columns:1fr}
+#pdfs,#pdfi,#pdfi2,#pdfb,#bnew,#bpre,#bhm,#brf,#ith,#ir,#fb,#t2,#t3,#iv,#v-inv .seg,#v-inv label:has(#inc){display:none!important}
+body.hm #v-stock th:nth-child(7),body.hm #v-stock td:nth-child(7),body.hm #v-stock th:nth-child(8),body.hm #v-stock td:nth-child(8),body.hm #v-stock th:nth-child(12),body.hm #v-stock td:nth-child(12){display:none}
+body.nr #v-stock th:nth-child(3),body.nr #v-stock td:nth-child(3){display:none}
+td input[data-k=rf]{text-align:left;min-width:110px;width:140px}
+body.hm .k:has(#k5){display:none}
+#v-inv .wrap{max-height:68vh;overflow:auto}
+#v-inv thead th{position:sticky;top:0;z-index:2}
+#v-inv th:nth-child(n+4),#v-inv td:nth-child(n+4){text-align:center;width:1%;white-space:nowrap;padding:5px 16px}
+#v-inv td input{width:110px;min-width:0;text-align:center;font-weight:bold;font-size:15px;padding:7px 6px;-moz-appearance:textfield}
+#v-inv td input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#v-inv .e{font-weight:bold}
+#iact{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:8px;border-top:1px solid var(--bd);z-index:3}
+#v-inv .seg{display:inline-flex}#v-inv .seg button{border-radius:0;margin-left:-1px}#v-inv .seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}#v-inv .seg button:last-child{border-radius:0 6px 6px 0}
+#v-inv .kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:10px}#v-inv .k{padding:8px 14px;display:flex;align-items:baseline;gap:10px;justify-content:space-between}#v-inv .k b{font-size:20px}
+#v-inv .wrap{border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+#v-inv thead th{box-shadow:0 1px 0 var(--bd)}
+#v-inv tbody tr:nth-child(even){background:rgba(120,130,150,.07)}#v-inv tbody tr:hover{outline:1px solid var(--acc);outline-offset:-1px}
+#v-inv td:first-child{color:var(--mut);font-size:12px;white-space:nowrap}
+#v-inv td input:focus{outline:2px solid var(--acc);background:var(--card)}
+#v-inv td.e:empty::before,#v-inv td.ev:empty::before,#v-inv td.evc:empty::before{content:"–";color:var(--mut);font-weight:normal}
+#ipg{width:180px;height:10px;accent-color:var(--acc)}
+.st{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold}
+.OK{background:var(--okb);color:var(--ok)}.AC{background:var(--wab);color:var(--wa)}.RU{background:var(--kob);color:var(--ko)}.NA{color:var(--mut)}
+.mv{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+@media(min-width:800px){.mv{grid-template-columns:1.2fr 1fr}}
+.f{display:flex;flex-wrap:wrap;gap:8px}.f select#a{flex:1 1 100%}.f input{width:90px}
+ul{margin:8px 0 0;padding:0;list-style:none;max-height:220px;overflow:auto;font-size:13px}
+li{padding:4px 0;border-bottom:1px solid var(--bd)}
+.note{color:var(--mut);font-size:12px;margin-top:8px}
+.qg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin-top:10px}
+.qg.big{grid-template-columns:1fr}.qg.big .ql{padding:30px 32px;gap:34px;min-height:260px}.qg.big .ql svg{width:200px;height:200px}.qg.big .qt b{font-size:76px}.qg.big .qt strong{font-size:40px;margin:8px 0 14px}.qg.big .qt span{font-size:26px}.qg.big .qt .qp{font-size:40px}
+.ql{background:#fff;color:#111;border:1px dashed #777;border-radius:4px;padding:10px;display:flex;gap:12px;align-items:center;text-align:left;font-size:12px;break-inside:avoid}
+.ql svg{width:110px;height:110px;flex:none}.qt{min-width:0}.qt b{display:block;font-size:26px;line-height:1}.qt strong{display:block;font-size:14px;line-height:1.25;margin:4px 0 6px}.qt span{display:block;color:#444}.qt .qp{font-weight:bold;color:#111;font-size:16px;margin-top:4px}
+@media print{.qg{grid-template-columns:repeat(2,1fr)}}
+body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#lock{max-width:380px;margin:10vh auto}#lock .card{display:flex;flex-direction:column;gap:10px}#lock h2{font-size:18px;margin:0}#lock input{width:100%}.le{color:var(--ko);font-size:12px;min-height:16px}.ll{background:none;border:0;color:var(--acc);padding:0;text-align:left;font-weight:normal;text-decoration:underline;font-size:12px}
+.tab{background:var(--card);color:var(--tx);border-color:var(--bd)}.tab.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.doc{background:#fff;color:#111;font-size:12px;border:1px solid #999;padding:16px;max-width:820px;margin:10px auto 0}
+.doc input,.doc textarea,.doc select{color:#111;background:transparent;border:0;border-radius:0;font:inherit;padding:2px 4px;width:100%;min-width:0}
+.doc textarea{resize:none;height:54px}
+.hd{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.co{background:#a9c8ee;padding:12px;text-align:center;line-height:1.6}
+.ti{border:1px solid #111;text-align:center;font-weight:bold;padding:4px}
+.mt{margin-top:22px}.mt label{display:flex;align-items:center;gap:6px;border-bottom:1px dotted #555;padding:2px 0}.mt label span{white-space:nowrap}
+.liv{background:#eee;text-align:center;font-weight:bold;padding:8px;margin:16px 0 6px;border-top:2px dashed #111;border-bottom:2px dashed #111}
+.adr{text-align:center;color:#1f3864;margin-bottom:14px;line-height:1.5}
+.doc table{min-width:0;width:100%;border:1px solid #111}
+.doc th{background:#fff;color:#111;border:1px solid #111;font-size:11px;padding:3px;text-align:center}
+.doc td{white-space:normal;padding:0;border:1px solid #bbb;height:22px;color:#111}
+.doc td:nth-child(1),.doc td:nth-child(3){background:#cfe0f5}
+.doc td:nth-child(2){padding:2px 4px}.doc td:nth-child(3) input,.doc td:nth-child(4) input,.doc td:nth-child(5){text-align:right}
+.doc td:nth-child(5){padding:2px 6px}
+.doc td input{width:100%;background:transparent}
+.bot{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:6px;align-items:end}
+.cm{border:2px solid #111;padding:4px}
+.tt td{padding:3px 6px;text-align:right;height:auto}.tt td:first-child{background:#fff}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:26px;border:1px solid #111}
+.sg div{text-align:center;border-right:1px solid #111}.sg div:last-child{border:0}.sg b{display:block;background:#eee;border-bottom:1px solid #111;padding:3px;font-size:11px;font-weight:normal}.sg i{display:block;height:120px}
+@media print{nav,.noprint{display:none!important}body{background:#fff}main{padding:0;max-width:none}.doc{border:0;padding:0;margin:0;max-width:none}@page{margin:10mm}.wrap{overflow:visible;border:0}table{min-width:0}td input,td select{border:0;background:transparent;appearance:none;-webkit-appearance:none;padding:0}#tb td:last-child,#v-stock thead th:last-child{display:none}.sub,h1{display:none}.po{display:block!important}}
+@page land{size:A4 landscape;margin:10mm}
+#v-stock,#v-inv{page:land}
+.po{display:none}
+</style></head><body><main>
+<div id="lock"><div class="card">
+<h2 id="lt">Connexion</h2>
+<div class="note" id="ln" style="margin:0"></div>
+<input id="lu" placeholder="Identifiant" autocomplete="username">
+<input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password">
+<input id="l2" type="password" placeholder="Confirmer le mot de passe" autocomplete="new-password" hidden>
+<div class="le" id="le"></div>
+<button id="lb">Se connecter</button>
+<button class="ll" id="lf">Mot de passe oublié ?</button>
+<div id="lr" hidden><div class="note" style="margin:0 0 6px">La réinitialisation efface l’accès ET toutes les données enregistrées dans ce navigateur (stock, mouvements, bon de commande). Tapez EFFACER pour confirmer.</div><input id="lx" placeholder="EFFACER"><button id="lz" style="margin-top:6px">Tout effacer et recommencer</button></div>
+</div></div>
+<div id="menubar" class="noprint" role="menubar">
+<div class="mbn"><button class="mbt">Fichier</button><div class="mbd" role="menu" hidden>
+<button class="mbi" data-go="b|bnew">Nouveau bon de commande</button>
+<button class="mbi" data-cb="1">Créer un bon avec les articles en rupture / à commander…</button><hr>
+<div class="mbl">Type de document</div>
+<button class="mbi" data-doctype="bc">Bon de commande</button>
+<button class="mbi" data-doctype="dv">Demande de devis</button><hr>
+<button class="mbi" data-go="|bx">Exporter les données (sauvegarde)…</button>
+<button class="mbi" data-go="|bi">Importer des données…</button><hr>
+<div class="mbl">Exporter vers Excel</div>
+<button class="mbi" data-xls="s">État du stock</button>
+<button class="mbi" data-xls="i">Feuille d’inventaire</button>
+<button class="mbi" data-xls="b">Bon de commande</button></div></div>
+<div class="mbn"><button class="mbt">Édition</button><div class="mbd" role="menu" hidden>
+<button class="mbi" data-go="b|bpre">Préremplir le bon avec les articles à commander</button><hr>
+<button class="mbi" data-go="i|ip">Proposer une séance d’inventaire</button>
+<button class="mbi" data-go="i|ith">Marquer tout comme conforme (compté = théorique)</button>
+<button class="mbi" data-go="i|ir">Vider les comptages</button>
+<button class="mbi" data-go="i|iv">Valider l’inventaire</button></div></div>
+<div class="mbn"><button class="mbt">Stock</button><div class="mbd" role="menu" hidden>
+<div class="mbl">Rythme des articles</div>
+<button class="mbi" data-rythme="">Tous</button>
+<button class="mbi" data-rythme="m">Mensuel</button>
+<button class="mbi" data-rythme="t">Trimestriel</button><hr>
+<button class="mbi" data-cb="1">Créer un bon avec les articles en rupture / à commander…</button></div></div>
+<div class="mbn"><button class="mbt">Inventaire</button><div class="mbd" role="menu" hidden>
+<div class="mbl">Type d’inventaire</div>
+<button class="mbi" data-imode="t">Inventaire tournant</button>
+<button class="mbi" data-imode="g">Inventaire général</button><hr>
+<div class="mbl">Rythme des articles</div>
+<button class="mbi" data-irh="">Tous</button>
+<button class="mbi" data-irh="m">Mensuel</button>
+<button class="mbi" data-irh="t">Trimestriel</button><hr>
+<button class="mbi" data-chk="inc">Non comptés seulement</button><hr>
+<button class="mbi" data-go="i|ip">Proposer une séance</button>
+<button class="mbi" data-go="i|ith">Marquer tout comme conforme (compté = théorique)</button>
+<button class="mbi" data-go="i|ir">Vider les comptages</button>
+<button class="mbi" data-go="i|iv">Valider l’inventaire…</button></div></div>
+<div class="mbn"><button class="mbt">Affichage</button><div class="mbd" role="menu" hidden>
+<button class="mbi" data-tab="s">Stock</button>
+<button class="mbi" data-tab="b">Bon de commande</button>
+<button class="mbi" data-tab="q">Étiquettes</button>
+<button class="mbi" data-tab="i">Inventaire</button><hr>
+<button class="mbi" data-chk="ref" data-go="s|brf">Afficher la référence</button>
+<button class="mbi" data-chk="px" data-go="s|bhm">Afficher prix et TVA</button></div></div>
+<div class="mbn"><button class="mbt">Imprimer</button><div class="mbd" role="menu" hidden>
+<div class="mbl">Imprimer</div>
+<button class="mbi" data-print="s">État du stock</button>
+<button class="mbi" data-print="i">Feuille d’inventaire</button>
+<button class="mbi" data-print="b">Bon de commande</button>
+<button class="mbi" data-print="q">Étiquettes</button><hr>
+<div class="mbl">Exporter en PDF</div>
+<button class="mbi" data-go="s|pdfs">État du stock</button>
+<button class="mbi" data-go="i|pdfi">Feuille d’inventaire</button>
+<button class="mbi" data-go="b|pdfb">Bon de commande</button></div></div>
+<div class="mbn"><button class="mbt">Aide</button><div class="mbd" role="menu" hidden>
+<button class="mbi" data-help="1">Raccourcis et conseils</button></div></div>
+</div>
+<h1>Gestion des stocks – Consommables</h1>
+<div class="sub">Les champs sur fond vert sont modifiables. Les données restent dans ce navigateur (sauvegarde automatique).</div>
+<div class="po" id="ph" style="font-weight:bold;margin:0 0 8px"></div>
+<nav class="bar"><button class="tab on" id="t1">Stock</button><button class="tab" id="t2">Bon de commande</button><button class="tab" id="t3">Étiquettes</button><button class="tab" id="t4">Inventaire</button><span style="flex:1"></span><button class="tab" id="bx" hidden>Exporter les données</button><button class="tab" id="bi" hidden>Importer</button><button class="tab" id="blo">Se déconnecter</button><input type="file" id="fi" accept=".json,application/json" hidden></nav>
+<div class="note noprint" id="sm" style="margin:-4px 0 10px"></div>
+<textarea id="xj" class="noprint" hidden readonly rows="6" style="width:100%;margin-bottom:10px"></textarea>
+<div id="v-stock"><div class="kpis">
+<div class="card k"><b id="k1">–</b><span>Valeur du stock HT</span></div>
+<div class="card k"><b id="k5">–</b><span>Valeur du stock TTC</span></div>
+<div class="card k"><b id="k2">–</b><span>Articles à commander / en rupture</span></div>
+<div class="card k"><b id="k3">–</b><span>Articles sans prix</span></div>
+<div class="card k"><b id="k4">–</b><span>Articles sans seuil mini</span></div>
+</div>
+<div class="bar">
+<input type="search" id="q" placeholder="Rechercher un article…">
+<label class="note" style="display:none"></label>
+<select id="fs"><option value="">Tous les fournisseurs</option></select><select id="fc"><option value="">Toutes les catégories</option><option>Bureautique</option><option>Réserve</option><option>Bake off</option></select>
+<select id="ss"><option value="">Tous les statuts</option><option value="AC">À commander</option><option value="RU">Rupture</option><option value="OK">OK</option><option value="NA">Sans seuil</option></select>
+<select id="fr" hidden><option value="">Tous les rythmes</option><option value="m">Mensuel</option><option value="t">Trimestriel</option></select><span id="fb" style="display:flex;gap:4px"><button class="tab on" data-r="">Tous</button><button class="tab" data-r="m">Mensuel</button><button class="tab" data-r="t">Trimestriel</button></span><button class="tab" id="pdfs">Exporter en PDF</button><button class="tab" id="bhm">Masquer prix et TVA</button><button class="tab on" id="brf">Référence : Oui</button>
+</div>
+<div class="wrap"><table><thead><tr>
+<th>ID</th><th>Désignation</th><th>Référence</th><th>Cond.</th><th>Fournisseur</th><th>Rythme</th><th class="n">Prix HT (€)</th><th class="n">TVA</th><th class="n">Stock</th><th class="n">Conso/mois</th><th class="n">Seuil mini</th><th class="n">Valeur HT</th><th class="n">Couverture (mois)</th><th>Statut</th><th>Fiche</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<div class="card" id="tot" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center"><span>Total valeur du stock (articles affichés)</span><b id="tvs" style="font-size:20px;color:var(--acc)">–</b></div>
+<div class="note">Statut : « À commander » quand le stock est inférieur ou égal au seuil mini, « Rupture » quand il est à 0. Sans seuil, le statut reste « — ».</div>
+<div class="mv">
+<div class="card"><h2>Enregistrer un mouvement</h2>
+<div class="f"><select id="a"></select>
+<select id="t"><option value="1">Entrée</option><option value="-1">Sortie</option></select>
+<input type="number" id="qt" min="1" step="1" placeholder="Quantité">
+<button id="go">Valider</button></div>
+<div class="note" id="msg"></div></div>
+<div class="card"><h2>Derniers mouvements</h2><ul id="lg"></ul></div>
+</div></div>
+<section id="v-bc" hidden>
+<div class="bar noprint"><select id="bsup"><option value="">Tous les fournisseurs</option></select><button id="bpre">Préremplir avec les articles à commander</button><button class="tab" id="bnew">Nouveau bon</button><button class="tab" id="pdfb">Exporter en PDF</button></div>
+<div class="note noprint" id="bmsg">Saisissez l’ID d’un article (M001, T001…) : la désignation et le prix se remplissent seuls. Pour imprimer : « Exporter en PDF » (ouvrez la page dans un onglet à part si le téléchargement est indisponible), ou le menu Exporter → PDF de la page.</div>
+<div class="note noprint" id="bfr" style="margin:0 0 6px"></div>
+<div class="doc">
+<div class="hd">
+<div class="co"><b>ALDI BRIE COMTE ROBERT SARL</b><br>Parc d’Activité de la Goële<br>527, rue Clément Ader<br>77230 DAMMARTIN EN GOELE<br>T : +33 1 82 35 25 14<br>E : Assistants-vente-brie@aldi.fr</div>
+<div><div class="ti" id="bti">BON DE COMMANDE</div>
+<div class="mt"><label><span id="bnl">CDE N° :</span><input id="no"></label><label><span>FOURNISSEUR :</span><input id="bsf" readonly></label><label><span>CONTACT :</span><input id="bsc" readonly></label><label><span>DATE :</span><input id="bdate"></label></div></div>
+</div>
+<div class="liv">Adresse de livraison (de 7h30 à 12h00)<br>Service RECEPTION - A l’attention de Alexandra et Fabrice</div>
+<div class="adr">SOCIETE GENERALE DE LOGISTIQUE<br>10, rue Clément Ader - ZA Les Hauts des Prés<br>77170 BRIE COMTE ROBERT</div>
+<table><thead><tr><th style="width:8%">ID</th><th>DESIGNATION</th><th style="width:11%">QUANTITÉ</th><th style="width:13%">UNITAIRE H.T</th><th style="width:14%">TOTAL H.T</th></tr></thead><tbody id="bt"></tbody></table>
+<div class="dvn">Merci de nous adresser votre meilleure offre de prix (prix unitaires HT, délai de livraison, franco de port) pour les articles ci-dessus.</div>
+<div class="bot"><div class="cm">Commentaire :<textarea id="bcom"></textarea></div>
+<table class="tt"><tr><td>TOTAL H.T</td><td id="bh">-</td></tr><tbody id="btv"></tbody><tr><td><b>TOTAL T.T.C</b></td><td id="bttc"><b>-</b></td></tr></table></div>
+<div class="sg"><div><b>SIGNATURE RESPONSABLE</b><i></i></div><div><b>CACHET DE L’ENTREPRISE</b><i></i></div></div>
+</div>
+</section>
+<section id="v-inv" hidden>
+<div class="bar noprint"><span class="seg"><button class="tab on" id="im1">Inventaire tournant</button><button class="tab" id="im2">Inventaire général</button></span><select id="ifs"><option value="">Tous les fournisseurs</option></select><select id="ifc"><option value="">Toutes les catégories</option><option>Bureautique</option><option>Réserve</option><option>Bake off</option></select><span id="ifb" class="seg"><button class="tab on" data-r="">Tous</button><button class="tab" data-r="m">Mensuel</button><button class="tab" data-r="t">Trimestriel</button></span><label class="note" style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="inc"> Non comptés seulement</label><span style="flex:1"></span><button class="tab" id="pdfi2">Exporter en PDF</button></div>
+<div class="kpis"><div class="card k"><b id="ik1">–</b><span>Articles comptés</span></div><div class="card k"><b id="ik2">–</b><span>Articles avec écart</span></div><div class="card k"><b id="ik3">–</b><span>Valeur des écarts HT</span></div><div class="card k"><b id="ik4">–</b><span>Valorisation du stock compté HT</span></div><div class="card k"><b id="ik5">–</b><span>Valorisation TTC</span></div></div>
+<div class="bar noprint" id="itc"><input type="number" id="in" min="1" value="10" style="width:80px" title="Articles par séance"><button id="ip">Proposer la séance</button><select id="ia"></select><button class="tab" id="iad">Ajouter</button></div>
+<div class="wrap"><table style="min-width:900px"><thead><tr><th>ID</th><th>Désignation</th><th>Fournisseur</th><th>Dernier comptage</th><th class="n">Stock théorique</th><th class="n">Stock compté</th><th class="n">Écart</th><th class="n">Valeur écart HT</th><th class="n">Valeur comptée HT</th></tr></thead><tbody id="ib"></tbody></table></div>
+<div class="bar noprint" id="iact"><button id="iv">Valider l’inventaire</button><button class="tab" id="ith">Tout = théorique</button><button class="tab" id="ir">Vider les comptages</button><button class="tab" id="pdfi">Exporter en PDF</button><progress id="ipg" max="1" value="0"></progress><span class="note" id="ipt" style="margin:0;font-weight:bold"></span><span class="note" id="imsg" style="margin:0"></span></div>
+<div class="note noprint">Tournant : la séance propose les articles dont le dernier comptage est le plus ancien (jamais comptés en premier). Général : tous les articles. En validant, le stock prend la valeur comptée, l’écart est enregistré dans les mouvements et la date de comptage est mise à jour. Seuls les articles dont une quantité est saisie sont ajustés. L’onglet s’imprime comme feuille de comptage via l’export PDF.</div>
+<div class="card noprint" style="margin-top:12px"><h2>Historique des inventaires</h2><ul id="ih"></ul></div>
+</section>
+<section id="v-qr" hidden>
+<div class="bar noprint"><select id="qs"><option value="">Tous les fournisseurs</option></select><select id="qf"><option value="g">Grand format (pleine largeur)</option><option value="s">Format standard (2 par ligne)</option></select><label class="note" style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="qp"> Afficher le prix HT</label></div>
+<div class="note noprint">Une étiquette par article (ID, désignation, fournisseur, conditionnement et QR code), à imprimer et coller sur les étagères ou les cartons. Le QR code contient : ID | désignation | fournisseur. Pour imprimer ou enregistrer en PDF, utilisez l’export PDF de la page.</div>
+<div class="qg" id="qg"></div>
+</section>
+<div id="fch" class="noprint" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;overflow:auto"><div class="card" style="max-width:560px;margin:5vh auto;display:flex;flex-direction:column;gap:8px">
+<h2 id="fcti"></h2><div class="note" id="fcsub" style="margin:0"></div>
+<label class="note" style="margin:0">Nom du contact<input id="fcn" style="width:100%"></label>
+<label class="note" style="margin:0">Adresse e-mail pour commander<input id="fce" style="width:100%" inputmode="email"></label>
+<label class="note" style="margin:0">Téléphone<input id="fct" style="width:100%" inputmode="tel"></label>
+<label class="note" style="margin:0">Délai de livraison<input id="fcd" style="width:100%" placeholder="ex. 48 h, 5 jours ouvrés"></label>
+<label class="note" style="margin:0">Franco de port (montant minimum de commande en € HT)<input id="fcf" style="width:100%" inputmode="decimal" placeholder="ex. 300"></label>
+<label class="note" style="margin:0">Référence fournisseur<input id="fcr" style="width:100%"></label>
+<label class="note" style="margin:0">Notes<textarea id="fcnt" rows="3" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 8px"></textarea></label>
+<div class="bar" style="margin:0"><a id="fchm" target="_blank" rel="noopener" style="color:var(--acc)" hidden></a><a id="fchp" target="_blank" rel="noopener" style="color:var(--acc)" hidden></a></div>
+<div class="bar" style="margin:0"><button id="fcap" class="tab">Appliquer le contact à tous les articles de ce fournisseur</button><button id="fcx">Fermer</button></div>
+<div class="note" id="fcm" style="margin:0"></div>
+</div></div>
+<div id="cbm" class="noprint" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:55;overflow:auto"><div class="card" style="max-width:540px;margin:8vh auto;display:flex;flex-direction:column;gap:8px"><h2>Créer un bon de commande ou une demande de devis</h2><div class="note" style="margin:0">Articles en rupture ou à commander (stock inférieur ou égal au seuil mini). Choisissez le fournisseur : un nouveau bon est créé avec ses articles. Quantité proposée : la conso mensuelle (×3 si trimestriel), au moins le manque par rapport au seuil mini, à ajuster ensuite.</div><label class="note" style="margin:0">Type de document <select id="cbt"><option value="bc">Bon de commande</option><option value="dv">Demande de devis</option></select></label>
+<div id="cbl" style="display:flex;flex-direction:column;gap:6px"></div><div class="bar" style="margin:0"><button id="cbx" class="tab">Annuler</button></div></div></div>
+<div id="plk" class="card noprint" hidden style="position:fixed;right:14px;bottom:14px;z-index:60;max-width:300px;font-size:13px"></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const D=[[1,"ROULEAUX DE CAISSE (CARTON)","Carton","LYRECO",24.9],[2,"PAPIER BLANC A4 (CARTON)","Carton","LYRECO",37.2],[3,"PAPIER FLUO ROUGE : P402N (2XA5) (CARTON)","Carton","TERRITORY GMBH"],[4,"PAPIER FLUO ROUGE : P429N (A4) (CARTON)","Carton","TERRITORY GMBH"],[5,"PAPIER FLUO ROUGE : P440N (ETIQUETTES GRAND FORMAT) (CARTON)","Carton","TERRITORY GMBH",32],[6,"PAPIER FLUO ROUGE : P441N (ETIQUETTES PETIT FORMAT) (CARTON)","Carton","TERRITORY GMBH",32],[7,"PAPIER IVOIRE : P402 (2XA5) (CARTON)","Carton","TERRITORY GMBH"],[8,"PAPIER IVOIRE : P440 (ETIQUETTES GRAND FORMAT) (CARTON)","Carton","TERRITORY GMBH",26.6],[9,"PAPIER IVOIRE : P441 (ETIQUETTES PETIT FORMAT) (CARTON)","Carton","TERRITORY GMBH",26.6],[10,"PAPIER VERT : P441NG (ETIQUETTES PETIT FORMAT) (CARTON)","Carton","TERRITORY GMBH"],
+[11,"TONER KYOCERA M 352CI TK5345K NOIR (UNITE)","Unité","ROVER",69],[12,"TONER KYOCERA M-352CI TK5345C CYAN (UNITE)","Unité","ROVER",89],[13,"TONER KYOCERA M-352CI TK5345J JAUNE (UNITE)","Unité","ROVER",89],[14,"TONER KYOCERA M-352CI TK5345M MAGENTA (UNITE)","Unité","ROVER",89],
+[15,"TONER KYOCERA M-6230 TK5270C CYAN (UNITE)","Unité","ROVER"],[16,"TONER KYOCERA M-6230 TK5270J JAUNE (UNITE)","Unité","ROVER"],[17,"TONER KYOCERA M-6230 TK5270K NOIR (UNITE)","Unité","ROVER"],[18,"TONER KYOCERA M-6230 TK5270M MAGENTA (UNITE)","Unité","ROVER"],
+[19,"TONER KYOCERA M-6235 TK5280C CYAN (UNITE)","Unité","ROVER"],[20,"TONER KYOCERA M-6235 TK5280J JAUNE (UNITE)","Unité","ROVER"],[21,"TONER KYOCERA M-6235 TK5280K NOIR (UNITE)","Unité","ROVER"],[22,"TONER KYOCERA M-6235 TK5280M MAGENTA (UNITE)","Unité","ROVER"],
+[23,"TONER KYOCERA PA 3500CX TK5370 CYAN (UNITE)","Unité","ROVER",99],[24,"TONER KYOCERA PA3500CX TK5370 NOIR (UNITE)","Unité","ROVER",95],[25,"TONER KYOCERA PA3500CX JAUNE TK5370 (UNITE)","Unité","ROVER",99],[26,"TONER KYOCERA PA3500CX TK5370 MAGENTA (UNITE)","Unité","ROVER",99],
+[27,"TONER KYOCERA TK560 CYAN (UNITE)","Unité","ROVER"],[28,"TONER KYOCERA TK560 JAUNE (UNITE)","Unité","ROVER"],[29,"TONER KYOCERA TK560 MAGENTA (UNITE)","Unité","ROVER"],[30,"TONER KYOCERA TK560 NOIR (UNITE)","Unité","ROVER"],
+[31,"CHIFFONS POUSSIERE (CARTON DE 10)","Carton","BERNARD"],[32,"CUTTER RETRACTABLE (BOITE X10)","Boîte","MARTOR"],[33,"LAMES DE CUTTER RETRACTABLE (BOITE X10)","Boîte","MARTOR"],[34,"LIENS EN FER POUR PRESSE (CARTON)","Carton","STRAUTMANN",23.56],[35,"LIENS EN PLASTIQUE POUR PRESSE (CARTON)","Carton","STRAUTMANN",11.8],[36,"ROULEAUX ETIQUETTES IMPRIMANTES MOBILES (CARTON)","Carton","K-D HERMANN",23.94],[37,"SACHETS FLEGS (CARTON)","Carton","SPHERE DISTRIBUTION / EVENPLASTER / PAPIER METTLER",40.2],[38,"PROFIL SCANNER GRAND FORMAT (UNITE)","Unité","TTP",173.85],[39,"PROFIL SCANNER PETIT FORMAT (UNITE)","Unité","TTP",186.1],
+[40,"SACS POUBELLE 400L POUR RECYCLAGE PLASTIQUE (CARTON)","Carton","KNAPZAK",26.54],[41,"SACS POUBELLE 130 L DECHETS LOURDS (CARTON)","Carton","BERNARD"],[42,"SACS POUBELLE 170L POUBELLE EXTERIEURE (CARTON)","Carton","BERNARD"],[43,"SACS POUBELLES 50L POUBELLE SOCIAUX + BAKE OFF (CARTON)","Carton","BERNARD"],
+[44,"BOX TOUR CARTON (UNITE)","Unité","CARTONDUL",4.5],[45,"SACHET BAGUETTE (CARTON)","Carton","PAPIER-METTLER KG",23],[46,"SACHET BRUN ANTI GRAS (LOT X500)","Lot","PAPIER-METTLER KG",17.01],[47,"BLISTER GRAND MODELE CHOUQUETTES (CARTON)","Carton","GUILLIN EMBALLAGES"],[48,"PAPIER CUISSON (CARTON)","Carton","PAPIER-METTLER KG"],[49,"GANTS CLIENTS BAKE OFF (CARTON DE 100)","Carton","PRODINGER VERPACK GMBH"],[50,"CAHIER 200 PAGES 24X32 (UNITE)","Unité","BUREAUTIQUE SERVICE 95 - CALIPAGE"],
+[51,"MOUSSE LAVANTE - NOUVEAU MEUBLE 1L (UNITE) · réf. 250340","Unité","MAXIM"],[52,"MOUSSE LAVANTE OXYBAC - ANCIEN MEUBLE (CARTON DE 6)","Carton","PLG",129],[53,"LAVETTE BLEUE (CARTON DE 25)","Carton","BERNARD"],[54,"PRODUIT DE NETTOYAGE, FOUR DEBAG (UNITE)","Unité","DEBAG"],[55,"PRODUIT DE NETTOYAGE, FOUR WIESHEU (UNITE)","Unité","WIESHEU"]];
+/* Articles trimestriels : ID 1001 = T001 */
+const CU={U:"Unité",C:"Carton",B:"Boîte",L:"Lot",S:"Sachet"};
+`AGRAFEUSE (UNITE)|U|LYRECO
+ARRACHE-AGRAFFEUSE (UNITE)|U|LYRECO
+BLOC MEMO (UNITE)|U|GRAPH1PRIM
+BLOC POST-IT (UNITE)|U|LYRECO
+BOITE AGRAFES NUMERO 24/6 (UNITE)|U|LYRECO
+BONS DE TRAVAIL (UNITE)|U|GRAPH1PRIM
+CARTOUCHE ENCRE NOIR LECTEUR CHEQUE (UNITE)|U|ROVER
+CISEAUX 18CM (UNITE)|U|LYRECO
+CLASSEUR A LEVIER BLEU CLAIR (UNITE)|U|LYRECO
+COLLE EN STICK (UNITE)|U|LYRECO
+CORBEILLE A COURRIER (UNITE)|U|LYRECO
+CRAYON CRITERIUM (BOITE)|U|LYRECO
+DEVIDOIR POUR SCOTCH (UNITE)|U|LYRECO
+ELASTIQUE CAOUTCHOUC (BOITE)|U|LYRECO
+ENCREUR CALCULATRICE CANON (UNITE)|U|LYRECO
+ENCREUR TAMPON (UNITE)|U|LYRECO
+FARDES FERMEES - ANCIEN MOBILIER (CARTON DE 25)|C|LYRECO
+FARDES OUVERTES - NOUVEAU MOBILIER (CARTON DE 25)|C|BUREAUTIQUE SERVICE 95 - CALIPAGE
+FEUILLES COMPTABLES FRAIS DE ROUTE|U|GRAPH1PRIM
+GOMME (UNITE)|U|LYRECO
+MARQUEUR EFFACABLE (BOITE X4 COULEURS)|B|LYRECO
+MARQUEUR PERMANENT - POINTE EPAISSE (UNITE)|U|LYRECO
+PERFORATEUR 2 TROUS (UNITE)|U|LYRECO
+PINCE A DESSIN (UNITE)|U|LYRECO
+ENVELOPPES KRAFT A4 SANS FENETRE (CARTON)|C|LYRECO
+POCHETTES PLASTIFIEES PERFOREES (CARTON)|C|LYRECO
+PORTE BLOC A PINCE (UNITE)|U|LYRECO
+PORTE-CLES AVEC ANNEAUX (BOITE)|B|LYRECO
+PUNAISES (BOITE)|B|LYRECO
+REGLE PLATE 30 CM (UNITE)|U|LYRECO
+ROLLER DE CORRECTION (UNITE)|U|LYRECO
+ROULEAUX DE PAPIER POUR CALCULATRICE CANON (UNITE)|U|LYRECO
+SCOTCH DE BUREAU (UNITE)|U|LYRECO
+STYLO A BILLE BLEU (BOITE)|B|LYRECO
+STYLO A BILLE VERT (BOITE)|B|LYRECO
+STYLO DETECTEUR FAUX BILLETS (BOITE X5)|B|CCE
+SURLIGNEUR JAUNE (UNITE)|U|LYRECO
+SURLIGNEUR ROUGE (UNITE)|U|LYRECO
+SURLIGNEUR VERT (UNITE)|U|LYRECO
+TARIFOLD (10 POCHES)||LYRECO
+BORDEREAU DE VERSEMENT ESPECE (UNITE)|U|GRAPH1PRIM
+SAC VERSEMENT ESPECE (ANCIEN COFFRE ET CASH MANAGEMENT) (CARTON)|C|ANTON DEBATIN GMBH
+SAFEBAG POUR CASH MANAGEMENT ROUGE CI100X (LOT)|L|ANTON DEBATIN GMBH|225
+SAFEBAG POUR CASH MANAGEMENT ROUGE CI100 (LOT)|L|ANTON DEBATIN GMBH
+SAFEBAG POUR CASH MANAGEMENT NOIR CI50 (LOT X50)|L|ANTON DEBATIN GMBH|120.63
+BORDEREAU DE VERSEMENT CHEQUES (UNITE)|U|GRAPH1PRIM
+POCHETTES CHEQUES (LOT)|L|ANTON DEBATIN GMBH
+A - BALAI COCO 38 CM (UNITAIRE)|U|BERNARD|4.6|255930
+A - MANCHE POUR BALAIS A (UNITAIRE)|U|BERNARD|2.4|186000
+E - BALAI LAVE-PONT 27 CM BLANC (UNITE)|U|BERNARD|31.25|183671
+E - MANCHE POUR BALAIS E (UNITE)|U|BERNARD|30.55|185151
+F - TETE DE LOUP (UNITE)|U|BERNARD|9.3|159170
+F - MANCHE POUR BALAIS F (UNITE)|U|BERNARD|9.9|159200
+G - BALAI COCO (GRANDES SURFACES) 120 CM (UNITE)|U|BERNARD|27.4|164000
+G - BALAI COCO 80 CM (UNITE)|U|BERNARD|15.15|141290
+G - BALAI DE ROUTE ROUGE 31 CM (UNITE)|U|BERNARD|18.5|182200
+G - MANCHE POUR BALAIS G (UNITE)|U|BERNARD|15.45|187513
+H - PINCE SEULE POUR FRANGES BALAI FAUBERT (UNITE)|U|BERNARD|2.05|100190
+H - FRANGE BALAI FAUBERT BLANCHES (UNITE)|U|BERNARD|10.8|101840
+H - RACLEAU 75 CM (UNITE)|U|BERNARD|12.45|183580
+H - MANCHE POUR BALAIS H (UNITE)|U|BERNARD|3.2|185900
+CHARIOT DE LAVAGE COMPLET (UNITE)|U|BERNARD||101530
+PRESSE A BALAI SERPILLERE (UNITE)|U|BERNARD
+SEAU CHARIOT MENAGE 17 L BLEU (UNITE)|U|BERNARD||151040
+SEAU CHARIOT MENAGE 17 L ROUGE (UNITE)|U|BERNARD
+KIT POUR LAVAGE DE VITRES (UNITE)|U|BERNARD
+RACLETTE VITRES 25 CM (UNITE)|U|BERNARD|8.85|124040
+GANTS DE MANUTENTION ANTI-COUPURE TAILLE 7 (CARTON)|C|SÄNGER
+GANTS DE MANUTENTION ANTI-COUPURE TAILLE 9 (CARTON)|C|SÄNGER
+GANTS DE MENAGE JAUNES TAILLE 8 (CARTON DE 10)|C|BERNARD
+GANTS DE MENAGE JAUNES TAILLE 9 (CARTON DE 10)|C|BERNARD
+GANTS SPECIAL FROID TAILLE 10 (CARTON DE 5)|C|BERNARD
+GANTS SPECIAL FROID TAILLE 9 (CARTON DE 5)|C|BERNARD
+CADENAS A CLES 5 MM (UNITE)|U|BERNARD|5.1|238370
+NETTOYANT AUTOLAVEUSE (UNITE)|U|DIVERSEY
+ESSUIE-MAINS (CARTON DE 20)|C|BERNARD
+FILM ETIRABLE NOIR (UNITE)|U|BORRMANNPLUS VERPACK. GMBH&CO|6.57
+GRATTOIR DE SURFACE (UNITE)|U|BERNARD
+LAMES POUR GRATTOIR 10 CM (CARTON DE 10)|C|BERNARD
+JETONS CADDIES (SACHET X1000)|S|TERRITORY GMBH
+PANNEAU SOL GLISSANT (UNITE)|U|BERNARD|8.7|449190
+PINCE A DECHETS, MANCHE 90 CM (UNITE)|U|BERNARD|33.65|100080
+PORTE-BROSSE + BROSSE WC BLANC (UNITE)|U|BERNARD|7.95|9R51708
+POUBELLE A PEDALE 5 L WC (UNITE)|U|BERNARD
+POUBELLE COUVERCLE BASCULANT 50L LOCAUX SOCIAUX (UNITE)|U|BERNARD
+POCHETTE A3 ADHESIVES (UNITE)|U|ETIQ CREATION|15.9|519-123
+POCHETTE A4 ADHESIVES (UNITE)|U|BERNARD|10.9|519-120
+REGISTRE DE CONTROLE MEDICAL (UNITE)|U|BERNARD
+REGISTRE UNIQUE DU PERSONNEL (UNITE)|U|BERNARD
+ROULEAUX DE GROS SCOTCH TRANSPARENT, 48 MM X 100 M (CARTON DE 6)|C|BERNARD
+SEL DE DENEIGEMENT SAC DE 25 KG (UNITE)|U|BERNARD
+SET PELLE + BALAYETTE LONGS MANCHES (UNITE)|U|BERNARD
+SET PELLE + BALAYETTE PETITS MANCHES (UNITE)|U|BERNARD
+TORCHONS VAISSELLE (CARTON DE 20)|C|BERNARD
+TROUSSE A PHARMACIE (UNITE)|U|BERNARD
+VAPORISATEUR VIDE 650 ML (UNITE)|U|BERNARD
+E - RACLEAU ALIMENTAIRE 40 CM (UNITE)|U|BERNARD
+SEAU DE MENAGE ROND 10 L (UNITE)|U|BERNARD
+BALAYETTE SOUPLE BLEUE (UNITE)|U|BERNARD
+SACS D'ASPIRATEUR FAKIR (LOT)|L|FAKIR
+SACS D'ASPIRATEUR KARCHER (NOUVEAU) (LOT X5)|L|KARCHER
+SACS D'ASPIRATEUR SEBO (LOT)|L|SEBO
+BLOUSES BLANCHES (CARTON)|C|PAREDES
+CACHE BARBE (CARTON)|C|PAREDES
+CHARLOTTES (CARTON)|C|PAREDES
+MASQUE (UNITE)|U|PAREDES
+SUR-LUNETTES (UNITE)|U|BERNARD
+GANT DE CUISSON (UNITE)|U|FGR - FERNHOLZ GÖRDES ROMMEL GMBH
+CARTOUCHE ANTI-CALCAIRE, FOUR DEBAG DILA (UNITE)|U|DEBAG
+CARTOUCHE ANTI-CALCAIRE, FOUR WIESHEU (UNITE)|U|WIESHEU
+DEGRAISSANT DESINFECTANT TECHLINE 5L (CARTON X2)|C|GROUPE PIERRE LE GOFF
+DETARTRANT LAVE VAISSELLE (UNITE)|U|HOBART
+DETERGENT LAVE VAISSELLE (UNITE)|U|HOBART
+LIQUIDE DE RINCAGE LAVE VAISSELLE (UNITE)|U|HOBART
+SEL POUR LAVE VAISSELLE (SACHET)|S|HOBART
+TABLETTES HYGIENE (SACHET)|S|HOBART
+BROSSE A ONGLES BLEUE (UNITE)|U|BERNARD
+GANTS POUR COLLABORATEURS (CARTON DE 100)|C|MEDITRADE
+PAPIER MAIN (CARTON)|C|FRIPA
+SOLUTION HYDROALCOOLIQUE (UNITE)|U|PRODINGER VERPACK GMBH
+PINCES BAKE OFF (CARTON DE 72)|C|H. KELLERMANN GMBH & CO. KG
+POUBELLE A PEDALE 50L (UNITE)|U|BERNARD`.split("\n").forEach((l,i)=>{const [n,c,s,p,r]=l.split("|");D.push([1001+i,n+(r?" · réf. "+r:""),CU[c]||"",s||"",p?+p:undefined])});
+const KEY="stock_conso_v1",$=i=>document.getElementById(i);
+const tv=()=>typeof S.tva==="number"?S.tva:0.2;
+const ck=k=>{const o={};["n","e","t","dl","rf","nt","fr"].forEach(f=>{o[f]=String((k&&k[f])??"").slice(0,300)});return o};
+const pv=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)||n<0?"":n};
+const TSEL='<td class="n"><select data-k="t"><option value="5.5">5,5 %</option><option value="10">10 %</option><option value="20">20 %</option></select></td>';
+const eur=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"});
+let S={s:{},log:[]};
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+D.forEach(d=>{if(!S.s[d[0]])S.s[d[0]]={p:d[4]??"",st:d[0]==1?1296:"",c:"",m:"",r:d[0]>=1000?"t":"m"}});
+D.forEach(d=>{const x=S.s[d[0]];if(![5.5,10,20].includes(x.t))x.t=20;if(x.r!=="t")x.r="m";x.k=ck(x.k)});
+const REF0={};D.forEach(d=>{const m=/ · réf\. (.+)$/.exec(d[1]);if(m){d[1]=d[1].replace(m[0],"");REF0[d[0]]=m[1];const x=S.s[d[0]];if(!x.k.rf)x.k.rf=m[1]}});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const num=v=>v===""||v==null||isNaN(+v)?null:+v;
+const pad=n=>n>=1000?"T"+String(n-1000).padStart(3,"0"):"M"+String(n).padStart(3,"0");
+const cat=id=>{const n=id>=1000?id-1000:id;return id>=1000?(n<=47?"Bureautique":n<=96?"Réserve":"Bake off"):(n<=30?"Bureautique":n<=44?"Réserve":"Bake off")};
+function stat(o){const m=num(o.m),s=num(o.st)??0;if(m===null)return["NA","—"];if(s<=0)return["RU","Rupture"];return s<=m?["AC","À commander"]:["OK","OK"]}
+const rows={};
+const sups=[...new Set(D.map(d=>d[3]).filter(Boolean))].sort();
+sups.forEach(s=>$("fs").add(new Option(s,s)));
+$("a").innerHTML=D.map(d=>`<option value="${d[0]}">${pad(d[0])} – ${d[1]}</option>`).join("");
+const tb=$("tb");
+D.forEach(d=>{
+ const o=S.s[d[0]],tr=document.createElement("tr");
+ tr.innerHTML=`<td>${pad(d[0])}</td><td class="d">${d[1]}</td><td><input data-k="rf" value="${o.k.rf.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}"></td><td>${d[2]}</td><td>${d[3]}</td><td><select data-k="r"><option value="m">Mensuel</option><option value="t">Trimestriel</option></select></td>`+
+ ["p","st","c","m"].map(k=>`<td class="n"><input ${k==="p"?'inputmode="decimal"':'type="number" min="0" step="any"'} data-k="${k}" value="${o[k]}"></td>`+(k==="p"?TSEL:"")).join("")+
+ `<td class="n v"></td><td class="n cv"></td><td><span class="st"></span></td><td><button class="tab" data-fiche>Fiche</button></td>`;
+ tb.appendChild(tr);rows[d[0]]={tr,d};tr.dataset.id=d[0];tr.querySelector('[data-k="t"]').value=o.t;tr.querySelector('[data-k="r"]').value=o.r;
+ tr.addEventListener("input",e=>{const k=e.target.dataset.k;if(!k)return;if(k==="rf"){o.k.rf=e.target.value.slice(0,300);save();return}o[k]=k==="p"?pv(e.target.value):k==="t"?+e.target.value:e.target.value;calc(d[0]);kpi();bcalc();save()});
+ tr.querySelectorAll("input")[0].parentNode.after;
+});
+// ordre des colonnes : prix, stock, conso, seuil -> inputs dans cet ordre, puis valeur, couverture, statut
+function calc(id){
+ const o=S.s[id],r=rows[id].tr,p=num(o.p),s=num(o.st),c=num(o.c);
+ r.querySelector(".v").textContent=p!==null&&s!==null?eur.format(p*s):"–";
+ r.querySelector(".cv").textContent=c&&s!==null?(s/c).toFixed(1).replace(".",","):"";
+ const [k,l]=stat(o),b=r.querySelector(".st");b.className="st "+k;b.textContent=l;r.dataset.st=k;
+ filt1(id);
+}
+function kpi(){
+ let v=0,vt=0,a=0,np=0,nm=0;
+ D.forEach(d=>{if(rows[d[0]].tr.style.display==="none")return;const o=S.s[d[0]],p=num(o.p),s=num(o.st);if(p!==null&&s!==null){v+=p*s;vt+=p*s*(1+o.t/100)}if(p===null)np++;if(num(o.m)===null)nm++;const k=stat(o)[0];if(k=="AC"||k=="RU")a++});
+ $("k1").textContent=eur.format(v);$("k5").textContent=eur.format(vt);$("tvs").textContent=eur.format(v);$("k2").textContent=a;$("k3").textContent=np;$("k4").textContent=nm;
+}
+function filt1(id){
+ const {tr,d}=rows[id],q=$("q").value.toLowerCase(),f=$("fs").value,s=$("ss").value,rr=$("fr").value,cc=$("fc").value;
+ tr.style.display=(!q||d[1].toLowerCase().includes(q))&&(!f||d[3]===f)&&(!s||tr.dataset.st===s)&&(!rr||S.s[id].r===rr)&&(!cc||cat(id)===cc)?"":"none";
+}
+["q","fs","fc","ss","fr"].forEach(i=>$(i).addEventListener("input",()=>{D.forEach(d=>filt1(d[0]));kpi()}));
+function logs(){
+ $("lg").innerHTML=S.log.slice(0,30).map(l=>`<li>${l.t} · <b>${l.q>0?"+":""}${l.q}</b> · ${pad(l.id)} ${rows[l.id].d[1]}</li>`).join("")||"<li>Aucun mouvement enregistré.</li>";
+}
+$("go").addEventListener("click",()=>{
+ const id=+$("a").value,q=num($("qt").value),sg=+$("t").value;
+ if(!q||q<=0){$("msg").textContent="Saisissez une quantité positive.";return}
+ const o=S.s[id],cur=num(o.st)??0;
+ if(sg<0&&q>cur){$("msg").textContent="Sortie impossible : stock actuel "+cur+".";return}
+ o.st=cur+sg*q;rows[id].tr.querySelector('[data-k="st"]').value=o.st;
+ S.log.unshift({t:new Date().toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}),id,q:sg*q});
+ calc(id);kpi();logs();save();$("qt").value="";$("msg").textContent="Mouvement enregistré.";
+});
+D.forEach(d=>calc(d[0]));kpi();logs();D.forEach(d=>fmtP(d[0]));
+/* ---- Bon de commande ---- */
+const BK="stock_conso_bc_v1",today=()=>new Date().toLocaleDateString("fr-FR");
+let B={no:"BRIE 000021-2026",sup:"",date:today(),com:"",l:Array.from({length:20},()=>({id:"",q:"",p:""}))};
+try{const r=localStorage.getItem(BK);if(r)B=JSON.parse(r)}catch(e){}
+const bsave=()=>{try{localStorage.setItem(BK,JSON.stringify(B))}catch(e){}};
+const dec=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n};
+const fm=v=>v?eur.format(v):"-";
+const pid=v=>{const m=/^\s*([tm])\s*0*(\d+)\s*$/i.exec(String(v));return m?(m[1].toLowerCase()==="t"?1000:0)+ +m[2]:dec(v)};
+const fp=v=>{const n=dec(v);return n===null?"":eur.format(n)};
+sups.forEach(s=>$("bsup").add(new Option(s,s)));if(B.sup&&!sups.includes(B.sup))B.sup="";
+const bt=$("bt"),brow=[];
+function bAdd(i){
+ const tr=document.createElement("tr");
+ tr.innerHTML='<td><input data-f="id"></td><td></td><td><input inputmode="decimal" data-f="q"></td><td><input inputmode="decimal" data-f="p"></td><td></td>';
+ bt.appendChild(tr);brow.push(tr);
+ tr.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;const l=B.l[i];l[f]=f==="p"?(pv(e.target.value)===""?"":String(pv(e.target.value))):e.target.value;
+  if(f==="id"){const o=S.s[pid(l.id)];l.p=o&&o.p!==""?String(o.p):"";tr.querySelector('[data-f="p"]').value=fp(l.p)}
+  bcalc();bsave()});
+}
+function bEnsure(n){while(brow.length<n)bAdd(brow.length);while(brow.length>n)brow.pop().remove()}
+while(B.l.length<20)B.l.push({id:"",q:"",p:""});
+bEnsure(B.l.length);
+function bcalc(){
+ let ht=0;const byr={};
+ B.l.forEach((l,i)=>{const d=D.find(x=>x[0]===pid(l.id)),q=dec(l.q),p=dec(l.p),tr=brow[i];
+  tr.children[1].textContent=d?d[1]:"";
+  const t=q!==null&&p!==null?q*p:0;tr.children[4].textContent=fm(t);ht+=t;const rt=d?S.s[d[0]].t:20;byr[rt]=(byr[rt]||0)+t});
+ const rs=[5.5,10,20].filter(r=>byr[r]);let tva=0;rs.forEach(r=>{tva+=byr[r]*r/100});
+ $("bh").textContent=fm(ht);$("btv").innerHTML=rs.length?rs.map(r=>"<tr><td>T.V.A "+String(r).replace(".",",")+"%</td><td>"+fm(byr[r]*r/100)+"</td></tr>").join(""):"<tr><td>T.V.A</td><td>-</td></tr>";$("bttc").innerHTML="<b>"+fm(ht+tva)+"</b>";bfr(ht);
+}
+function bfill(){btype();
+ $("no").value=B.no;$("bdate").value=B.date;$("bcom").value=B.com;$("bsup").value=B.sup;$("bsf").value=B.sup;bsc();
+ B.l.forEach((l,i)=>{const n=brow[i].querySelectorAll("input");n[0].value=l.id;n[1].value=l.q;n[2].value=fp(l.p)});
+}
+$("no").addEventListener("input",e=>{B.no=e.target.value;bsave()});
+$("bdate").addEventListener("input",e=>{B.date=e.target.value;bsave()});
+$("bcom").addEventListener("input",e=>{B.com=e.target.value;bsave()});
+$("bsup").addEventListener("input",e=>{B.sup=e.target.value;$("bsf").value=B.sup;bsc();bsave()});
+$("bpre").addEventListener("click",()=>{
+ const ds=D.filter(d=>(!B.sup||d[3]===B.sup)&&["AC","RU"].includes(stat(S.s[d[0]])[0])).slice(0,20);
+ B.l.forEach(l=>{l.id=l.q=l.p=""});
+ ds.forEach((d,i)=>{const o=S.s[d[0]];Object.assign(B.l[i],{id:pad(d[0]),q:String(Math.ceil((num(o.c)||1)*(o.r==="t"?3:1))),p:String(o.p)})});
+ bfill();bcalc();bsave();
+ $("bmsg").textContent=ds.length?ds.length+" article(s) ajouté(s) : ajustez les quantités (par défaut la conso mensuelle, multipliée par 3 pour les articles trimestriels, ou 1).":"Aucun article à commander pour ce fournisseur (renseignez les seuils mini dans l’onglet Stock).";
+});
+$("bnew").addEventListener("click",()=>{
+ B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
+ B.l.splice(20);B.l.forEach(l=>{l.id=l.q=l.p=""});bEnsure(20);B.com="";B.date=today();
+ bfill();bcalc();bsave();$("bmsg").textContent="Nouveau bon créé : "+B.no;
+});
+function view(v){$("v-stock").hidden=v!=="s";$("v-bc").hidden=v!=="b";$("v-qr").hidden=v!=="q";$("t1").classList.toggle("on",v==="s");$("t2").classList.toggle("on",v==="b");$("t3").classList.toggle("on",v==="q");$("v-inv").hidden=v!=="i";$("t4").classList.toggle("on",v==="i");if(v==="q")qrender();if(v==="i")irender()}
+$("t1").addEventListener("click",()=>view("s"));$("t2").addEventListener("click",()=>view("b"));
+bfill();bcalc();
+/* ---- Sauvegarde : export / import ---- */
+const sm=t=>{$("sm").textContent=t};
+$("bx").addEventListener("click",async()=>{
+ const data=JSON.stringify({v:1,exporte:new Date().toISOString(),stock:S,bc:B,inv:INV},null,1);
+ let dl=null;try{dl=await claude.use("downloads")}catch(e){}
+ if(!dl){$("xj").hidden=false;$("xj").value=data;$("xj").focus();$("xj").select();sm("Téléchargement indisponible dans cet affichage : le texte est sélectionné, copiez-le (Ctrl+C) dans un fichier .json. Pour un vrai fichier, ouvrez la page dans un nouvel onglet via son lien.");return}
+ try{await dl.save({filename:"sauvegarde-stock-"+new Date().toISOString().slice(0,10)+".json",data});sm("Sauvegarde exportée.")}
+ catch(e){sm(e&&e.code==="declined"?"Export annulé.":"Export impossible ("+((e&&e.code)||"erreur")+").")}
+});
+$("bi").addEventListener("click",()=>$("fi").click());
+$("fi").addEventListener("change",e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{
+  try{
+   const j=JSON.parse(rd.result);
+   if(!j||j.v!==1||!j.stock||!j.stock.s||!j.bc||!Array.isArray(j.bc.l))throw 0;
+   const cl=v=>v===""||v==null||isNaN(+v)?"":+v,ids=new Set(D.map(d=>d[0]));
+   D.forEach(d=>{const x=j.stock.s[d[0]]||{};Object.assign(S.s[d[0]],{p:cl(x.p),st:cl(x.st),c:cl(x.c),m:cl(x.m),t:[5.5,10,20].includes(+x.t)?+x.t:20,r:x.r==="t"||(!x.r&&d[0]>=1000)?"t":"m",k:ck(x.k)})});
+   const lg=(Array.isArray(j.stock.log)?j.stock.log:[]).filter(l=>l&&ids.has(+l.id)&&!isNaN(+l.q)).slice(0,200).map(l=>({t:String(l.t).replace(/[<>&"']/g,"").slice(0,40),id:+l.id,q:+l.q}));
+   S.log.splice(0,S.log.length,...lg);
+   if(j.inv&&j.inv.g&&j.inv.t&&Array.isArray(j.inv.t.ids)&&j.inv.t.c&&j.inv.last&&Array.isArray(j.inv.hist)){INV=j.inv;isave()}
+   const s=v=>String(v==null?"":v).slice(0,500);
+   Object.assign(B,{no:s(j.bc.no),sup:sups.includes(j.bc.sup)?j.bc.sup:"",date:s(j.bc.date),com:s(j.bc.com),type:j.bc.type==="dv"?"dv":"bc"});
+   B.l.forEach((l,i)=>{const x=j.bc.l[i]||{};l.id=s(x.id);l.q=s(x.q);l.p=s(x.p)});
+   D.forEach(d=>{const o=S.s[d[0]],tr=rows[d[0]].tr;if(!o.k.rf&&REF0[d[0]])o.k.rf=REF0[d[0]];tr.querySelector('[data-k="rf"]').value=o.k.rf;["p","st","c","m","t","r"].forEach(k=>{tr.querySelector('[data-k="'+k+'"]').value=o[k]});calc(d[0])});
+   kpi();logs();D.forEach(d=>fmtP(d[0]));bfill();bcalc();save();bsave();
+   sm("Données importées : stock, mouvements et bon de commande remplacés par le fichier.");
+  }catch(err){sm("Fichier non reconnu : choisissez une sauvegarde exportée depuis cette page.")}
+ };
+ rd.readAsText(f);
+});
+/* ---- Affichage des prix HT au format monétaire ---- */
+function fmtP(id,raw){const i=rows[id].tr.querySelector('[data-k="p"]'),v=S.s[id].p;i.value=v===""?"":raw?String(v).replace(".",","):eur.format(v)}
+const rid=e=>+e.target.closest("tr").dataset.id;
+tb.addEventListener("focusin",e=>{if(e.target.dataset.k==="p")fmtP(rid(e),true)});
+tb.addEventListener("focusout",e=>{if(e.target.dataset.k==="p")fmtP(rid(e),false)});
+/* ---- QR codes ---- */
+const qtxt=d=>(pad(d[0])+"|"+d[1]+"|"+d[3]).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7e]/g,"-");
+function qsvg(t){
+ const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount();let p="";
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+="M"+(c+2)+" "+(r+2)+"h1v1h-1z";
+ return '<svg viewBox="0 0 '+(n+4)+' '+(n+4)+'" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/><path d="'+p+'" fill="#000"/></svg>';
+}
+function qrender(){
+ const f=$("qs").value,g=$("qg");g.className="qg"+($("qf").value==="g"?" big":"");
+ if(typeof qrcode!=="function"){g.textContent="Bibliothèque QR indisponible (chargement bloqué).";return}
+ g.innerHTML=D.filter(d=>!f||d[3]===f).map(d=>{const p=S.s[d[0]].p;return '<div class="ql">'+qsvg(qtxt(d))+'<div class="qt"><b>'+pad(d[0])+'</b><strong>'+d[1]+'</strong><span>'+(d[3]||"Fournisseur à définir")+" · "+d[2]+" · "+(S.s[d[0]].r==="t"?"Trimestriel":"Mensuel")+"</span>"+($("qp").checked&&p!==""?'<span class="qp">'+eur.format(p)+" HT</span>":"")+"</div></div>"}).join("");
+}
+sups.forEach(s=>$("qs").add(new Option(s,s)));
+$("qs").addEventListener("input",qrender);$("qp").addEventListener("input",qrender);$("qf").addEventListener("input",qrender);
+$("t3").addEventListener("click",()=>view("q"));
+calc(D[0][0]);kpi();bcalc();
+/* ---- Inventaire tournant / général ---- */
+const IK="stock_conso_inv_v1";
+let INV={g:{},t:{ids:[],c:{}},last:{},hist:[]};
+try{const r=JSON.parse(localStorage.getItem(IK));if(r&&r.g&&r.t&&Array.isArray(r.t.ids)&&r.t.c&&r.last&&Array.isArray(r.hist))INV=r}catch(e){}
+const isave=()=>{try{localStorage.setItem(IK,JSON.stringify(INV))}catch(e){}};
+let imode="g",ivc=false;
+const iday=()=>new Date().toISOString().slice(0,10);
+const fday=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)?s.split("-").reverse().join("/"):"jamais";
+let irh="";
+const ifl=d=>{const f=$("ifs").value;return (!f||(f==="-"?!d[3]:d[3]===f))&&(!irh||S.s[d[0]].r===irh)&&(!$("ifc").value||cat(d[0])===$("ifc").value)};
+const iids=()=>(imode==="g"?D.map(d=>d[0]):INV.t.ids).filter(id=>rows[id]&&ifl(rows[id].d));
+const icnt=()=>imode==="g"?INV.g:INV.t.c;
+const imsg=t=>{$("imsg").textContent=t};
+D.forEach(d=>$("ia").add(new Option(pad(d[0])+" – "+d[1],d[0])));
+sups.forEach(s=>$("ifs").add(new Option(s,s)));$("ifs").add(new Option("(sans fournisseur)","-"));
+$("ifs").addEventListener("input",()=>{imsg("");irender()});$("ifc").addEventListener("input",()=>{imsg("");irender()});
+$("ifb").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;irh=b.dataset.r;$("ifb").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));imsg("");irender()});
+function irow(id){
+ const tr=$("ib").querySelector('tr[data-id="'+id+'"]');if(!tr)return;
+ const c=num(icnt()[id]),th=num(S.s[id].st)??0,p=num(S.s[id].p),e=c===null?null:Math.round((c-th)*1e6)/1e6;
+ tr.querySelector(".e").textContent=e===null?"":(e>0?"+":"")+e;
+ tr.querySelector(".ev").textContent=e===null||p===null||e===0?"":eur.format(e*p);
+ tr.querySelector(".evc").textContent=c===null||p===null?"":eur.format(c*p);
+ tr.style.background=e?"var(--wab)":(e===0?"var(--okb)":"");
+ tr.querySelector(".e").style.color=e<0?"var(--ko)":e>0?"var(--ok)":"";
+}
+function ikpi(){
+ const ids=iids(),c=icnt();let n=0,ne=0,v=0,vc=0,vt=0;
+ ids.forEach(id=>{const k=num(c[id]);if(k===null)return;n++;const e=k-(num(S.s[id].st)??0),p=num(S.s[id].p);if(p!==null){vc+=k*p;vt+=k*p*(1+S.s[id].t/100)}if(e){ne++;if(p!==null)v+=e*p}});
+ $("ik1").textContent=n+" / "+ids.length;$("ipg").max=ids.length||1;$("ipg").value=n;$("ipt").textContent=n+" / "+ids.length+" comptés";$("ik2").textContent=ne;$("ik3").textContent=eur.format(v);$("ik4").textContent=eur.format(vc);$("ik5").textContent=eur.format(vt);
+}
+function ihist(){
+ $("ih").innerHTML=INV.hist.slice(0,15).map(h=>"<li>"+fday(h.date)+" · "+(h.type==="g"?"Général":"Tournant")+" · "+(+h.n||0)+" article(s) · "+(+h.ne||0)+" écart(s) · écart "+eur.format(+h.val||0)+(+h.vc?" · stock compté "+eur.format(+h.vc):"")+"</li>").join("")||"<li>Aucun inventaire validé.</li>";
+}
+function irender(){
+ const c=icnt(),ids=iids().filter(id=>!$("inc").checked||num(icnt()[id])===null);
+ $("ib").innerHTML=ids.map(id=>{const d=rows[id].d,o=S.s[id],k=num(c[id]);return '<tr data-id="'+id+'"><td>'+pad(id)+'</td><td class="d">'+d[1]+'</td><td>'+d[3]+'</td><td>'+fday(INV.last[id])+'</td><td class="n">'+(num(o.st)??0)+'</td><td class="n"><input type="number" min="0" step="any" placeholder="–" value="'+(k===null?"":k)+'"></td><td class="n e"></td><td class="n ev"></td><td class="n evc"></td></tr>'}).join("")||'<tr><td colspan="9">Aucun article dans la séance : cliquez sur « Proposer la séance ».</td></tr>';
+ ids.forEach(irow);ikpi();ihist();
+ $("im1").classList.toggle("on",imode==="t");$("im2").classList.toggle("on",imode==="g");$("itc").style.display=imode==="g"?"none":"";
+}
+$("im1").addEventListener("click",()=>{imode="t";imsg("");irender()});
+$("im2").addEventListener("click",()=>{imode="g";imsg("");irender()});
+$("t4").addEventListener("click",()=>view("i"));
+$("ib").addEventListener("input",e=>{
+ const tr=e.target.closest("tr");if(!tr||!tr.dataset.id)return;const id=+tr.dataset.id,c=icnt();
+ if(e.target.value==="")delete c[id];else c[id]=e.target.value;
+ irow(id);ikpi();isave();
+});
+$("ip").addEventListener("click",()=>{
+ const n=Math.max(1,Math.floor(+$("in").value)||10);
+ INV.t.ids=D.filter(ifl).map(d=>d[0]).sort((a,b)=>(INV.last[a]||"").localeCompare(INV.last[b]||"")||a-b).slice(0,n);
+ INV.t.c={};isave();irender();imsg(INV.t.ids.length+" article(s) proposé(s) pour cette séance.");{const f=$("ib").querySelector("input");if(f)f.focus()}
+});
+$("iad").addEventListener("click",()=>{
+ const id=+$("ia").value;if(!INV.t.ids.includes(id))INV.t.ids.push(id);isave();irender();
+});
+$("ir").addEventListener("click",()=>{if(imode==="g")INV.g={};else INV.t.c={};isave();irender();imsg("Comptages vidés.")});
+$("iv").addEventListener("click",()=>{
+ const c=icnt(),ids=iids().filter(id=>num(c[id])!==null);
+ if(!ids.length){imsg("Aucune quantité comptée à valider.");return}
+ if(!ivc){const b=$("plk");b.innerHTML='<b>Ajuster le stock ?</b><br>'+ids.length+' article(s) compté(s) vont remplacer le stock théorique.<br><a href="#" id="plc">Confirmer</a> · <a href="#" id="plx">Annuler</a>';b.hidden=false;$("plc").onclick=ev=>{ev.preventDefault();b.hidden=true;ivc=true;$("iv").click()};$("plx").onclick=ev=>{ev.preventDefault();b.hidden=true};return}
+ ivc=false;$("iv").textContent="Valider l’inventaire";
+ let ne=0,val=0,vcv=0;const d0=iday();
+ ids.forEach(id=>{const o=S.s[id],th=num(o.st)??0,ct=num(c[id]),e=Math.round((ct-th)*1e6)/1e6;
+  {const pc=num(o.p);if(pc!==null)vcv+=ct*pc}if(e){ne++;const p=num(o.p);if(p!==null)val+=e*p;S.log.unshift({t:new Date().toLocaleDateString("fr-FR")+" inv.",id,q:e})}
+  o.st=ct;INV.last[id]=d0;rows[id].tr.querySelector('[data-k="st"]').value=ct;calc(id)});
+ INV.hist.unshift({type:imode,date:d0,n:ids.length,ne,val:Math.round(val*100)/100,vc:Math.round(vcv*100)/100});INV.hist.length=Math.min(INV.hist.length,50);
+ if(imode==="g")INV.g={};else INV.t={ids:INV.t.ids.filter(id=>!ids.includes(id)),c:{}};
+ kpi();logs();save();isave();irender();
+ imsg("Inventaire validé : "+ids.length+" article(s) ajusté(s), "+ne+" écart(s).");
+});
+/* ---- Masquer prix et TVA ---- */
+function hmSet(on){document.body.classList.toggle("hm",on);$("bhm").classList.toggle("on",on);$("bhm").textContent=on?"Afficher prix et TVA":"Masquer prix et TVA";try{localStorage.setItem("stock_conso_hm",on?"1":"0")}catch(e){}}
+$("bhm").addEventListener("click",()=>hmSet(!document.body.classList.contains("hm")));
+try{if(localStorage.getItem("stock_conso_hm")==="1")hmSet(true)}catch(e){}
+function nrSet(on){document.body.classList.toggle("nr",!on);$("brf").textContent="Référence : "+(on?"Oui":"Non");$("brf").classList.toggle("on",on);try{localStorage.setItem("stock_conso_ref",on?"1":"0")}catch(e){}}
+$("brf").addEventListener("click",()=>nrSet(document.body.classList.contains("nr")));
+try{nrSet(localStorage.getItem("stock_conso_ref")!=="0")}catch(e){nrSet(true)}
+/* ---- Export Excel (.xlsx) ---- */
+const EURX='#,##0.00 "€"';
+async function saveBlob(blob,name,say){
+ let dl=null;try{dl=await claude.use("downloads")}catch(e){}
+ if(!dl){const url=URL.createObjectURL(blob),box=$("plk");box.innerHTML='<b>Fichier prêt</b><br><a href="'+url+'" download="'+name+'">Télécharger</a> · <a href="#" id="plx">Fermer</a>';box.hidden=false;$("plx").onclick=ev=>{ev.preventDefault();box.hidden=true};say("Téléchargement direct indisponible : utilisez le lien, ou ouvrez la page dans un nouvel onglet via son lien.");return}
+ try{await dl.save({filename:name,data:blob});say("Fichier Excel exporté.")}
+ catch(e){say(e&&e.code==="declined"?"Export annulé.":"Export impossible ("+((e&&e.code)||"erreur")+").")}
+}
+function xlsxNew(say){if(!window.XLSX){say("Bibliothèque Excel indisponible (chargement bloqué).");return null}return window.XLSX}
+function xlFinish(X,aoa,sheet,widths,filter,file,say){
+ try{
+  const ws=X.utils.aoa_to_sheet(aoa);ws["!cols"]=widths.map(w=>({wch:w}));if(filter)ws["!autofilter"]={ref:filter};
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,sheet);
+  const arr=X.write(wb,{bookType:"xlsx",type:"array"});
+  saveBlob(new Blob([arr],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),file,say);
+ }catch(e){say("Erreur Excel : "+(e&&e.message||e))}
+}
+const xn=(v,f,z)=>v===null?{t:"s",v:"",f}:{t:"n",v,f,z};
+function xlStock(){
+ const X=xlsxNew(sm);if(!X)return;
+ const ids=D.filter(d=>rows[d[0]].tr.style.display!=="none").map(d=>d[0]);
+ if(!ids.length){sm("Aucun article à exporter avec les filtres actuels.");return}
+ const aoa=[["ID","Désignation","Référence","Catégorie","Fournisseur","Rythme","Prix HT","TVA %","Stock","Conso mensuelle","Seuil mini","Valeur HT","Valeur TTC","Statut"]];
+ let tH=0,tT=0;
+ ids.forEach((id,i)=>{const d=rows[id].d,o=S.s[id],p=num(o.p),s=num(o.st),n=i+2,ht=p!==null&&s!==null?p*s:null,ttc=ht===null?null:ht*(1+o.t/100);
+  if(ht!==null){tH+=ht;tT+=ttc}
+  aoa.push([pad(id),d[1],o.k.rf||null,cat(id),d[3]||null,o.r==="t"?"Trimestriel":"Mensuel",p===null?null:{t:"n",v:p,z:EURX},{t:"n",v:o.t,z:"0.0"},s===null?null:{t:"n",v:s},num(o.c)??null,num(o.m)??null,
+   xn(ht,`IF(OR(G${n}="",I${n}=""),"",G${n}*I${n})`,EURX),xn(ttc,`IF(L${n}="","",L${n}*(1+H${n}/100))`,EURX),stat(o)[1]])});
+ const last=ids.length+1;
+ aoa.push([]);aoa.push([null,"TOTAL ("+ids.length+" articles)",null,null,null,null,null,null,null,null,null,{t:"n",v:tH,f:`SUM(L2:L${last})`,z:EURX},{t:"n",v:tT,f:`SUM(M2:M${last})`,z:EURX}]);
+ xlFinish(X,aoa,"Stock",[8,60,14,13,26,12,12,8,10,14,11,14,14,14],"A1:N"+last,"economat-stock-"+iday()+".xlsx",sm);
+}
+function xlInv(){
+ const X=xlsxNew(imsg);if(!X)return;
+ const ids=iids(),c=icnt();if(!ids.length){imsg("Aucun article dans la séance à exporter.");return}
+ const aoa=[["ID","Désignation","Fournisseur","Dernier comptage","Prix HT","Stock théorique","Stock compté","Écart","Valeur écart HT","Valeur comptée HT"]];
+ let tE=0,tC=0;
+ ids.forEach((id,i)=>{const d=rows[id].d,n=i+2,p=num(S.s[id].p),th=num(S.s[id].st)??0,k=num(c[id]),e=k===null?null:Math.round((k-th)*1e6)/1e6,ve=e===null||p===null?null:e*p,vc=k===null||p===null?null:k*p;
+  if(ve!==null)tE+=ve;if(vc!==null)tC+=vc;
+  aoa.push([pad(id),d[1],d[3]||null,fday(INV.last[id]),p===null?null:{t:"n",v:p,z:EURX},{t:"n",v:th},k===null?null:{t:"n",v:k},
+   xn(e,`IF(G${n}="","",G${n}-F${n})`),xn(ve,`IF(OR(H${n}="",E${n}=""),"",H${n}*E${n})`,EURX),xn(vc,`IF(OR(G${n}="",E${n}=""),"",G${n}*E${n})`,EURX)])});
+ const last=ids.length+1;
+ aoa.push([]);aoa.push([null,"TOTAL",null,null,null,null,null,null,{t:"n",v:tE,f:`SUM(I2:I${last})`,z:EURX},{t:"n",v:tC,f:`SUM(J2:J${last})`,z:EURX}]);
+ xlFinish(X,aoa,"Inventaire "+(imode==="g"?"général":"tournant"),[8,60,26,16,12,15,14,10,16,18],"A1:J"+last,"inventaire-"+(imode==="g"?"general":"tournant")+"-"+iday()+".xlsx",imsg);
+}
+function xlBon(){
+ const bx=t=>{$("bmsg").textContent=t},X=xlsxNew(bx);if(!X)return;
+ const byr={},dv=B.type==="dv";let first=8;
+ const aoa=[[dv?"DEMANDE DE DEVIS":"BON DE COMMANDE"],[dv?"DEVIS N°":"CDE N°",B.no],["Fournisseur",B.sup||""],["Contact",$("bsc").value],["Date",B.date],[],["ID","Désignation","Quantité",dv?"Prix unitaire HT proposé":"Unitaire HT",dv?"Observations":"Total HT"]];
+ B.l.forEach(l=>{const prod=D.find(x=>x[0]===pid(l.id)),q=dec(l.q),p=dec(l.p);if(!prod&&q===null&&p===null)return;
+  const n=aoa.length+1,t=q!==null&&p!==null?q*p:null,r=prod?S.s[prod[0]].t:20;byr[r]=(byr[r]||0)+(t||0);
+  aoa.push(dv?[prod?pad(prod[0]):String(l.id||""),prod?prod[1]:"",q===null?null:{t:"n",v:q},null,null]:[prod?pad(prod[0]):String(l.id||""),prod?prod[1]:"",q===null?null:{t:"n",v:q},p===null?null:{t:"n",v:p,z:EURX},xn(t,`IF(OR(C${n}="",D${n}=""),"",C${n}*D${n})`,EURX)])});
+ const last=aoa.length;let ht=0;for(let r=first-1;r<aoa.length;r++){const c=aoa[r][4];if(c&&typeof c.v==="number")ht+=c.v}
+ const rs=[5.5,10,20].filter(r=>byr[r]);let tva=0;rs.forEach(r=>{tva+=byr[r]*r/100});
+ if(!dv){aoa.push([]);aoa.push([null,"TOTAL H.T",null,null,{t:"n",v:ht,f:`SUM(E${first}:E${last})`,z:EURX}]);
+ rs.forEach(r=>aoa.push([null,"T.V.A "+String(r).replace(".",",")+"%",null,null,{t:"n",v:byr[r]*r/100,z:EURX}]));
+ aoa.push([null,"TOTAL T.T.C",null,null,{t:"n",v:ht+tva,z:EURX}]);}
+ if(B.com)aoa.push([],["Commentaire",B.com]);
+ xlFinish(X,aoa,dv?"Demande de devis":"Bon de commande",[10,60,12,dv?24:14,dv?24:16],null,(dv?"demande-de-devis-":"bon-de-commande-")+String(B.no||"").replace(/[^\w-]+/g,"-")+".xlsx",bx);
+}
+function btype(){const dv=B.type==="dv";document.body.classList.toggle("dv",dv);$("bti").textContent=dv?"DEMANDE DE DEVIS":"BON DE COMMANDE";$("bnl").textContent=dv?"DEVIS N° :":"CDE N° :"}
+/* ---- Créer un bon avec les articles en rupture / à commander ---- */
+let cbs=[];
+function cbOpen(){
+ const g={};
+ D.forEach(d=>{const k=stat(S.s[d[0]])[0];if(k!=="AC"&&k!=="RU")return;const s=d[3]||"";(g[s]=g[s]||{n:0,r:0}).n++;if(k==="RU")g[s].r++});
+ cbs=Object.keys(g).sort();
+ const tot=cbs.reduce((a,s)=>a+g[s].n,0),esc=t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ $("cbl").innerHTML=cbs.length?'<button data-i="-1">Tous les fournisseurs en un seul bon – '+tot+' article(s)</button>'+cbs.map((s,i)=>'<button class="tab" data-i="'+i+'">'+esc(s||"(sans fournisseur)")+' – '+g[s].n+' article(s)'+(g[s].r?' dont '+g[s].r+' en rupture':'')+'</button>').join(""):'<div class="note">Aucun article en rupture ou à commander. Renseignez les seuils mini dans l’onglet Stock.</div>';
+ $("cbt").value=B.type==="dv"?"dv":"bc";
+ $("cbm").hidden=false;
+}
+function cbMake(i){
+ const sup=i<0?null:cbs[i];
+ const ds=D.filter(d=>(sup===null||(d[3]||"")===sup)&&["AC","RU"].includes(stat(S.s[d[0]])[0]));
+ B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
+ B.date=today();B.com="";B.sup=sup||"";B.type=$("cbt").value==="dv"?"dv":"bc";
+ B.l=ds.map(d=>{const o=S.s[d[0]],st=num(o.st)??0,m=num(o.m)??0,c=num(o.c)??0;return{id:pad(d[0]),q:String(Math.max(1,Math.ceil(c*(o.r==="t"?3:1)),Math.ceil(m-st))),p:o.p===""?"":String(o.p)}});
+ while(B.l.length<20)B.l.push({id:"",q:"",p:""});
+ bEnsure(B.l.length);bfill();bcalc();bsave();
+ $("cbm").hidden=true;view("b");
+ $("bmsg").textContent=(B.type==="dv"?"Demande de devis ":"Bon ")+B.no+" créé : "+ds.length+" article(s) en rupture ou à commander"+(sup?" pour "+sup:"")+". Ajustez les quantités.";
+}
+$("cbl").addEventListener("click",e=>{const b=e.target.closest("button");if(b)cbMake(+b.dataset.i)});
+$("cbx").addEventListener("click",()=>{$("cbm").hidden=true});
+$("cbm").addEventListener("click",e=>{if(e.target===$("cbm"))$("cbm").hidden=true});
+/* ---- Barre de menus ---- */
+const mbar=$("menubar");
+let printed=false;window.addEventListener("beforeprint",()=>{printed=true});
+function mclose(){mbar.querySelectorAll(".mbd").forEach(d=>d.hidden=true);mbar.querySelectorAll(".mbt").forEach(b=>b.classList.remove("on"))}
+function mstate(){
+ const cur=!$("v-stock").hidden?"s":!$("v-bc").hidden?"b":!$("v-qr").hidden?"q":"i";
+ mbar.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("chk",b.dataset.tab===cur));
+ const rr=($("fb").querySelector("button.on")||{dataset:{r:""}}).dataset.r;
+ mbar.querySelectorAll("[data-doctype]").forEach(b=>b.classList.toggle("chk",b.dataset.doctype===(B.type==="dv"?"dv":"bc")));
+ mbar.querySelectorAll("[data-imode]").forEach(b=>b.classList.toggle("chk",b.dataset.imode===imode));
+ mbar.querySelectorAll("[data-irh]").forEach(b=>b.classList.toggle("chk",b.dataset.irh===irh));
+ mbar.querySelector('[data-chk="inc"]').classList.toggle("chk",$("inc").checked);
+ mbar.querySelectorAll("[data-rythme]").forEach(b=>b.classList.toggle("chk",b.dataset.rythme===rr));
+ mbar.querySelector('[data-chk="ref"]').classList.toggle("chk",!document.body.classList.contains("nr"));
+ mbar.querySelector('[data-chk="px"]').classList.toggle("chk",!document.body.classList.contains("hm"));
+}
+function mopen(t){mclose();mstate();t.nextElementSibling.hidden=false;t.classList.add("on")}
+mbar.addEventListener("click",e=>{
+ const t=e.target.closest(".mbt"),it=e.target.closest(".mbi");
+ if(t){if(t.classList.contains("on"))mclose();else mopen(t);return}
+ if(!it)return;
+ mclose();
+ if(it.dataset.tab)view(it.dataset.tab);
+ if(it.dataset.imode){view("i");$(it.dataset.imode==="t"?"im1":"im2").click()}
+ if(it.dataset.irh!==undefined){view("i");$("ifb").querySelector('[data-r="'+it.dataset.irh+'"]').click()}
+ if(it.dataset.chk==="inc"){view("i");$("inc").click()}
+ if(it.dataset.doctype){view("b");B.type=it.dataset.doctype;btype();bsave()}
+ if(it.dataset.cb){cbOpen()}
+ if(it.dataset.xls){view(it.dataset.xls);({s:xlStock,i:xlInv,b:xlBon})[it.dataset.xls]()}
+ if(it.dataset.rythme!==undefined){view("s");const rb=$("fb").querySelector('[data-r="'+it.dataset.rythme+'"]');if(rb)rb.click()}
+ if(it.dataset.print){
+  view(it.dataset.print);printed=false;try{window.print()}catch(x){}
+  setTimeout(()=>{if(printed)return;const b=$("plk");b.innerHTML='<b>Impression directe indisponible ici</b><br>Utilisez le menu <b>Imprimer → Exporter en PDF</b>, puis imprimez le PDF. Ou ouvrez la page dans un onglet à part avec son lien.<br><a href="#" id="plx">Fermer</a>';b.hidden=false;$("plx").onclick=ev=>{ev.preventDefault();b.hidden=true}},700);
+ }
+ if(it.dataset.go){const [tab,id]=it.dataset.go.split("|");if(tab)view(tab);const el=$(id);if(el)el.click()}
+ if(it.dataset.help){const b=$("plk");b.innerHTML='<b>Raccourcis et conseils</b><br>• Entrée : passe à la case du dessous (bon de commande, inventaire)<br>• Un clic dans une case sélectionne son contenu<br>• Échap : ferme un menu ou la fiche produit<br>• Bon de commande : tapez M001 ou T001 dans la colonne ID<br>• PDF impossible ici : ouvrez la page dans un onglet à part<br><a href="#" id="plx">Fermer</a>';b.hidden=false;$("plx").onclick=ev=>{ev.preventDefault();b.hidden=true}}
+});
+mbar.addEventListener("mouseover",e=>{const t=e.target.closest(".mbt");if(t&&!t.classList.contains("on")&&mbar.querySelector(".mbd:not([hidden])"))mopen(t)});
+document.addEventListener("click",e=>{if(!e.target.closest("#menubar"))mclose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")mclose()});
+/* ---- Ergonomie inventaire ---- */
+$("pdfi2").addEventListener("click",()=>$("pdfi").click());
+$("inc").addEventListener("input",irender);
+$("ith").addEventListener("click",()=>{
+ const c=icnt();let n=0;
+ iids().forEach(id=>{if(num(c[id])===null){c[id]=String(num(S.s[id].st)??0);n++}});
+ isave();irender();imsg(n+" article(s) marqué(s) conformes (compté = théorique). Corrigez ensuite les écarts.");
+});
+$("ib").addEventListener("keydown",e=>{
+ if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;e.preventDefault();
+ const nx=e.target.closest("tr").nextElementSibling,n=nx&&nx.querySelector("input");
+ if(n){n.focus();n.scrollIntoView({block:"nearest"})}else e.target.blur();
+});
+/* ---- Export PDF (économat et inventaire) ---- */
+const pf=n=>{if(n===null||n===undefined||n===""||isNaN(+n))return "";const [a,b]=(+n).toFixed(2).split(".");return a.replace(/\B(?=(\d{3})+$)/g," ")+","+b+" EUR"};
+async function pdfSave(doc,name,say){
+ let dl=null;try{dl=await claude.use("downloads")}catch(e){}
+ if(!dl){
+  const url=URL.createObjectURL(doc.output("blob"));let w=null;try{w=window.open(url,"_blank")}catch(e){}
+  if(w){say("PDF ouvert dans un nouvel onglet : utilisez Enregistrer ou Imprimer du lecteur PDF.");return}
+  const box=$("plk");
+  box.innerHTML='<b>PDF prêt</b><br><a href="'+url+'" target="_blank" rel="noopener">Ouvrir le PDF</a> · <a href="'+url+'" download="'+name+'">Télécharger</a> · <a href="#" id="plx">Fermer</a>';
+  box.hidden=false;$("plx").onclick=ev=>{ev.preventDefault();box.hidden=true};
+  say("Si les liens du PDF ne marchent pas : ouvrez la page dans un nouvel onglet via son lien, ou utilisez le menu Exporter → PDF de la page.");return}
+ try{await dl.save({filename:name,data:doc.output("blob")});say("PDF exporté.")}
+ catch(e){say(e&&e.code==="declined"?"Export annulé.":"Export impossible ("+((e&&e.code)||"erreur")+").")}
+}
+function pdfNew(orient,say){
+ if(!(window.jspdf&&window.jspdf.jsPDF)){say("Bibliothèque PDF indisponible (chargement bloqué).");return null}
+ const doc=new window.jspdf.jsPDF({orientation:orient,unit:"mm",format:"a4"});
+ if(typeof doc.autoTable!=="function"&&typeof window.jspdf.autoTable==="function")doc.autoTable=o=>window.jspdf.autoTable(doc,o);
+ if(typeof doc.autoTable!=="function"){say("Bibliothèque PDF incomplète (chargement bloqué).");return null}
+ return doc;
+}
+function pdfPages(doc){const n=doc.getNumberOfPages(),w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();doc.setFontSize(8);for(let i=1;i<=n;i++){doc.setPage(i);doc.text("Page "+i+" / "+n,w-14,h-6,{align:"right"})}}
+$("pdfs").addEventListener("click",()=>{try{pdfStock()}catch(e){sm("Erreur PDF : "+(e&&e.message||e))}});
+function pdfStock(){
+ const doc=pdfNew("landscape",sm);if(!doc)return;
+ const ids=D.filter(d=>rows[d[0]].tr.style.display!=="none").map(d=>d[0]);
+ if(!ids.length){sm("Aucun article à exporter avec les filtres actuels.");return}
+ let tot=0;const hid=document.body.classList.contains("hm"),nr=document.body.classList.contains("nr"),keep=(x,i)=>(!hid||![5,6,10].includes(i))&&(!nr||i!==2);
+ const pn=n=>{if(n===null||n===undefined||n===""||isNaN(+n))return "";const [a,b]=(+n).toFixed(2).split(".");return a.replace(/\B(?=(\d{3})+$)/g," ")+","+b};
+ const body=ids.map(id=>{const d=rows[id].d,o=S.s[id],p=num(o.p),s=num(o.st),v=p!==null&&s!==null?p*s:null;if(v)tot+=v;
+  return [pad(id),d[1],o.k.rf,d[3],o.r==="t"?"Trim.":"Mens.",pn(p),String(o.t).replace(".",",")+" %",s===null?"":s,num(o.c)??"",num(o.m)??"",pn(v),stat(o)[1]].filter(keep).map(String)});
+ const head=["ID","Désignation","Réf.","Fournisseur","Rythme","Prix HT (EUR)","TVA","Stock","Conso/mois","Seuil mini","Valeur HT (EUR)","Statut"].filter(keep);
+ const foot=["","TOTAL – "+ids.length+" article(s)","","","","","","","","",pn(tot),""].filter(keep);
+ const fl=[$("fc").value,$("fs").value,$("fr").value==="m"?"Mensuel":$("fr").value==="t"?"Trimestriel":"",$("q").value].filter(Boolean);
+ doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("Économat – État du stock",14,14);
+ doc.setFont("helvetica","normal");doc.setFontSize(9);
+ doc.text("Édité le "+new Date().toLocaleDateString("fr-FR")+" – "+ids.length+" article(s) – Valeur du stock HT : "+pf(tot)+(fl.length?" – Filtres : "+fl.join(", "):""),14,20);
+ const W=[13,0,20,34,14,22,11,14,18,16,26,22],cs={};let j=0;
+ W.forEach((w,i)=>{if(!keep(0,i))return;const st={};if(w)st.cellWidth=w;if([4,6,11].includes(i))st.halign="center";if([5,7,8,9,10].includes(i))st.halign="right";cs[j++]=st});
+ doc.autoTable({startY:24,head:[head],body,foot:[foot],margin:{left:14,right:14,bottom:14},
+  styles:{fontSize:7.5,cellPadding:{top:1.4,bottom:1.4,left:1.5,right:1.5},valign:"middle",overflow:"linebreak"},
+  headStyles:{fillColor:[31,56,100],textColor:[255,255,255],fontStyle:"bold"},
+  footStyles:{fillColor:[217,225,242],textColor:[20,20,20],fontStyle:"bold"},
+  alternateRowStyles:{fillColor:[245,247,250]},columnStyles:cs,
+  didParseCell:h=>{
+   const al=(cs[h.column.index]||{}).halign||"left";
+   if(h.section!=="body")h.cell.styles.halign=al;
+   if(h.section==="body"&&h.column.index===head.length-1){
+    if(h.cell.raw==="Rupture"){h.cell.styles.textColor=[164,22,26];h.cell.styles.fontStyle="bold"}
+    else if(h.cell.raw==="À commander"){h.cell.styles.textColor=[154,91,0];h.cell.styles.fontStyle="bold"}
+   }}});
+ pdfPages(doc);pdfSave(doc,"economat-stock-"+iday()+".pdf",sm);
+}
+$("pdfi").addEventListener("click",()=>{try{pdfInv()}catch(e){imsg("Erreur PDF : "+(e&&e.message||e))}});
+function pdfInv(){
+ const doc=pdfNew("landscape",imsg);if(!doc)return;
+ const ids=iids(),c=icnt();
+ if(!ids.length){imsg("Aucun article dans la séance à exporter.");return}
+ let vsum=0,esum=0,cnt=0;
+ const body=ids.map(id=>{const d=rows[id].d,th=num(S.s[id].st)??0,k=num(c[id]),e=k===null?null:Math.round((k-th)*1e6)/1e6;
+  const pr=num(S.s[id].p);if(k!==null){cnt++;if(pr!==null)vsum+=k*pr}if(e!==null&&e!==0&&pr!==null)esum+=e*pr;
+  return [pad(id),d[1],d[3],fday(INV.last[id]),th,k===null?"":k,e===null?"":(e>0?"+":"")+e,e===null||e===0||pr===null?"":pf(e*pr),k!==null&&pr!==null?pf(k*pr):"",""].map(String)});
+ const fs=$("ifs").value,fl=[imode==="g"?"Inventaire général":"Inventaire tournant",fs&&fs!=="-"?"Fournisseur : "+fs:fs==="-"?"Sans fournisseur":"",irh?(irh==="t"?"Trimestriel":"Mensuel"):"",$("ifc").value].filter(Boolean);
+ doc.setFont("helvetica","bold");doc.setFontSize(15);doc.text("Feuille d’inventaire "+(imode==="g"?"général":"tournant"),14,14);
+ doc.setFont("helvetica","normal");doc.setFontSize(9);
+ doc.text("Éditée le "+new Date().toLocaleDateString("fr-FR")+" – "+ids.length+" article(s)"+(fl.length>1?" – "+fl.slice(1).join(" – "):"")+(cnt?" – Valorisation du stock compté HT : "+pf(vsum)+" – Valeur des écarts : "+pf(esum):""),14,20);
+ const cs={0:{cellWidth:15},2:{cellWidth:32},3:{cellWidth:24,halign:"center"},4:{cellWidth:22,halign:"center"},5:{cellWidth:26,halign:"center"},6:{cellWidth:16,halign:"center"},7:{cellWidth:26,halign:"right"},8:{cellWidth:28,halign:"right"},9:{cellWidth:30}};
+ doc.autoTable({startY:24,theme:"grid",head:[["ID","Désignation","Fournisseur","Dernier comptage","Stock théorique","Stock compté","Écart","Valeur écart (EUR)","Valeur comptée (EUR)","Observations"]],body,foot:cnt?[["","TOTAL","","","","","",pf(esum),pf(vsum),""]]:undefined,
+  footStyles:{fillColor:[217,225,242],textColor:[20,20,20],fontStyle:"bold",halign:"right"},
+  margin:{left:14,right:14,bottom:14},
+  styles:{fontSize:8,cellPadding:{top:1.5,bottom:1.5,left:2,right:2},minCellHeight:9,valign:"middle",lineColor:[170,170,170],lineWidth:0.2,textColor:[20,20,20],overflow:"linebreak"},
+  headStyles:{fillColor:[31,56,100],textColor:[255,255,255],fontStyle:"bold",halign:"center",minCellHeight:9},
+  alternateRowStyles:{fillColor:[247,248,251]},columnStyles:cs,
+  didParseCell:h=>{
+   if(h.section==="head")h.cell.styles.halign="center";
+   if(h.section==="body"&&h.column.index===1)h.cell.styles.fontStyle="bold";
+   if(h.section==="body"&&h.column.index===3&&h.cell.raw==="jamais")h.cell.styles.textColor=[130,130,130];
+   if(h.section==="body"&&h.column.index===7&&String(h.cell.raw)[0]==="-"){h.cell.styles.textColor=[164,22,26];h.cell.styles.fontStyle="bold"}
+   if(h.section==="body"&&h.column.index===6){const t=String(h.cell.raw);if(t[0]==="-"){h.cell.styles.textColor=[164,22,26];h.cell.styles.fontStyle="bold"}else if(t[0]==="+"){h.cell.styles.textColor=[11,122,59];h.cell.styles.fontStyle="bold"}}
+  }});
+ let y=doc.lastAutoTable.finalY+8;if(y>170){doc.addPage();y=20}
+ doc.setFontSize(9);doc.setLineWidth(0.3);
+ [["Compté par :",14,80],["Date :",100,60],["Visa du responsable :",166,117]].forEach(x=>{doc.rect(x[1],y,x[2]>100?117:x[2]-6,24);doc.text(x[0],x[1]+2,y+5)});
+ pdfPages(doc);pdfSave(doc,"inventaire-"+(imode==="g"?"general":"tournant")+"-"+iday()+".pdf",imsg);
+}
+/* ---- PDF du bon de commande ---- */
+bt.addEventListener("keydown",e=>{
+ if(e.key!=="Enter")return;const f=e.target.dataset.f;if(!f)return;e.preventDefault();
+ const n=brow[brow.indexOf(e.target.closest("tr"))+1];
+ if(n)n.querySelector('[data-f="'+f+'"]').focus();else e.target.blur();
+});
+function pdfBon(){
+ const bm=t=>{$("bmsg").textContent=t};
+ try{
+  const doc=pdfNew("portrait",bm);if(!doc)return;
+  const L=14,R=196,dv=B.type==="dv";let ht=0;const byr={},body=[];
+  B.l.forEach(l=>{const d=D.find(x=>x[0]===pid(l.id)),q=dec(l.q),p=dec(l.p);if(!d&&q===null&&p===null)return;
+   const t=q!==null&&p!==null?q*p:0;ht+=t;const r=d?S.s[d[0]].t:20;byr[r]=(byr[r]||0)+t;
+   body.push([d?pad(d[0]):String(l.id||""),d?d[1]:"",q===null?"":String(q),dv||p===null?"":pf(p),dv||!t?"":pf(t)])});
+  while(body.length<20)body.push(["","","","",""]);
+  doc.setFillColor(169,200,238);doc.rect(L,12,92,34,"F");
+  doc.setTextColor(20);doc.setFontSize(10);doc.setFont("helvetica","bold");doc.text("ALDI BRIE COMTE ROBERT SARL",L+46,19,{align:"center"});
+  doc.setFont("helvetica","normal");doc.setFontSize(9);
+  ["Parc d’Activité de la Goële","527, rue Clément Ader","77230 DAMMARTIN EN GOELE","T : +33 1 82 35 25 14","E : Assistants-vente-brie@aldi.fr"].forEach((t,i)=>doc.text(t,L+46,25+i*5,{align:"center"}));
+  doc.setLineWidth(0.3);doc.rect(122,12,74,8);doc.setFont("helvetica","bold");doc.text(dv?"DEMANDE DE DEVIS":"BON DE COMMANDE",159,17.5,{align:"center"});doc.setFont("helvetica","normal");
+  [[dv?"DEVIS N° :":"CDE N° :",B.no],["FOURNISSEUR :",B.sup],["DATE :",B.date]].forEach((x,i)=>{const y=30+i*7;doc.text(x[0],122,y);doc.text(String(x[1]||""),R,y,{align:"right"});doc.setLineDashPattern([0.6,0.8],0);doc.line(122,y+1.5,R,y+1.5);doc.setLineDashPattern([],0)});
+  doc.setFillColor(238,238,238);doc.rect(L,52,182,14,"F");doc.setFont("helvetica","bold");
+  doc.text("Adresse de livraison (de 7h30 à 12h00)",105,58,{align:"center"});doc.text("Service RECEPTION - A l’attention de Alexandra et Fabrice",105,63,{align:"center"});
+  doc.setFont("helvetica","normal");doc.setTextColor(31,56,100);
+  ["SOCIETE GENERALE DE LOGISTIQUE","10, rue Clément Ader - ZA Les Hauts des Prés","77170 BRIE COMTE ROBERT"].forEach((t,i)=>doc.text(t,105,72+i*5,{align:"center"}));doc.setTextColor(20);
+  doc.autoTable({startY:86,theme:"grid",head:[["ID","DESIGNATION","QUANTITE",dv?"PRIX UNITAIRE H.T PROPOSE":"UNITAIRE H.T",dv?"OBSERVATIONS":"TOTAL H.T"]],body,styles:{fontSize:8,cellPadding:1.2,minCellHeight:5.5,lineColor:[120,120,120],lineWidth:0.2,textColor:[20,20,20]},headStyles:{fillColor:[255,255,255],textColor:[20,20,20],fontStyle:"bold"},columnStyles:{0:{cellWidth:16},2:{halign:"right",cellWidth:22},3:{halign:"right",cellWidth:30},4:{halign:"right",cellWidth:30}},didParseCell:h=>{if(h.section==="head")h.cell.styles.halign="center"}});
+  let y=doc.lastAutoTable.finalY+4;if(y>225){doc.addPage();y=20}
+  doc.rect(L,y,100,26);doc.setFont("helvetica","bold");doc.text("Commentaire :",L+2,y+5);doc.setFont("helvetica","normal");doc.text(doc.splitTextToSize(B.com||"",94).slice(0,3),L+2,y+10);
+  const rs=[5.5,10,20].filter(r=>byr[r]);let tva=0;rs.forEach(r=>{tva+=byr[r]*r/100});
+  const T=[["TOTAL H.T",pf(ht)]];(rs.length?rs:[20]).forEach(r=>T.push(["T.V.A "+String(r).replace(".",",")+"%",rs.length?pf(byr[r]*r/100):""]));T.push(["TOTAL T.T.C",pf(ht+tva)]);
+  if(dv){T.length=0;doc.setFontSize(8);doc.text(doc.splitTextToSize("Merci de nous adresser votre meilleure offre de prix (prix unitaires HT, délai de livraison, franco de port) pour les articles ci-dessus.",64),128,y+5);doc.setFontSize(9)}
+  T.forEach((x,i)=>{const yy=y+i*6.5;doc.setFont("helvetica",i===T.length-1?"bold":"normal");doc.text(x[0],128,yy+5);doc.text(x[1],R,yy+5,{align:"right"});doc.line(126,yy+7,R,yy+7)});
+  let s=y+Math.max(32,T.length*6.5+6);if(s>250){doc.addPage();s=20}
+  doc.setFillColor(238,238,238);doc.rect(L,s,91,40);doc.rect(L+91,s,91,40);doc.rect(L,s,91,6,"FD");doc.rect(L+91,s,91,6,"FD");
+  doc.setFontSize(8);doc.setFont("helvetica","normal");doc.text("SIGNATURE RESPONSABLE",L+45.5,s+4,{align:"center"});doc.text("CACHET DE L’ENTREPRISE",L+136.5,s+4,{align:"center"});
+  pdfSave(doc,(dv?"demande-de-devis-":"bon-de-commande-")+String(B.no||"").replace(/[^\w-]+/g,"-")+".pdf",bm);
+ }catch(e){bm("Erreur PDF : "+(e&&e.message||e))}
+}
+$("pdfb").addEventListener("click",pdfBon);
+/* ---- Fiche produit ---- */
+document.addEventListener("focusin",e=>{const t=e.target;if(t.tagName==="INPUT"&&t.closest("td")&&!t.readOnly)setTimeout(()=>{try{t.select()}catch(x){}},0)});
+bt.addEventListener("focusin",e=>{if(e.target.dataset.f==="p"){const l=B.l[brow.indexOf(e.target.closest("tr"))];e.target.value=l.p===""?"":String(l.p).replace(".",",")}});
+bt.addEventListener("focusout",e=>{if(e.target.dataset.f==="p"){const l=B.l[brow.indexOf(e.target.closest("tr"))];e.target.value=fp(l.p)}});
+let fid=null;
+function bsc(){const s=B.sup;let t="";if(s){const d=D.find(x=>x[3]===s&&["n","e","t"].some(f=>S.s[x[0]].k[f]));if(d){const k=S.s[d[0]].k;t=[k.n,k.e,k.t].filter(Boolean).join(" – ")}}$("bsc").value=t;bcalc()}
+function bfr(ht){
+ const el=$("bfr"),s=B.sup;let f=null;
+ if(s){const d=D.find(x=>x[3]===s&&dec(S.s[x[0]].k.fr)!==null);if(d)f=dec(S.s[d[0]].k.fr)}
+ if(f===null){el.textContent=s?"Franco de port non renseigné pour "+s+" (voir la fiche produit).":"";return}
+ el.textContent="Franco de port "+s+" : "+eur.format(f)+" HT – "+(ht>=f?"atteint.":"il manque "+eur.format(f-ht)+" HT pour l’atteindre.");
+}
+function flinks(){
+ const e=$("fce").value.trim(),t=$("fct").value.trim(),m=$("fchm"),p=$("fchp");
+ m.hidden=!e;p.hidden=!t;
+ m.href="mailto:"+encodeURIComponent(e).replace(/%40/g,"@");m.textContent="✉ Écrire à "+e;
+ p.href="tel:"+t.replace(/[^\d+]/g,"");p.textContent="☎ Appeler "+t;
+}
+function fopen(id){
+ fid=id;const d=rows[id].d,o=S.s[id],k=o.k;
+ $("fcti").textContent=pad(id)+" – "+d[1];
+ $("fcsub").textContent=(d[3]||"Fournisseur non renseigné")+" · "+d[2]+" · "+(o.r==="t"?"Trimestriel":"Mensuel")+" · Prix HT : "+(num(o.p)!==null?eur.format(num(o.p)):"–")+" · TVA "+String(o.t).replace(".",",")+" % · Stock : "+(num(o.st)??0);
+ $("fcn").value=k.n;$("fce").value=k.e;$("fct").value=k.t;$("fcd").value=k.dl;$("fcr").value=k.rf;$("fcf").value=k.fr;$("fcnt").value=k.nt;
+ $("fcm").textContent="";flinks();$("fch").hidden=false;
+}
+const fclose=()=>{$("fch").hidden=true;fid=null};
+tb.addEventListener("click",e=>{if(e.target.dataset.fiche!==undefined)fopen(rid(e))});
+$("fch").addEventListener("input",e=>{
+ const f={fcn:"n",fce:"e",fct:"t",fcd:"dl",fcr:"rf",fcnt:"nt",fcf:"fr"}[e.target.id];if(!f||fid===null)return;
+ S.s[fid].k[f]=e.target.value.slice(0,300);if(f==="rf")rows[fid].tr.querySelector('[data-k="rf"]').value=S.s[fid].k.rf;save();flinks();bsc();
+});
+$("fcx").addEventListener("click",fclose);
+$("fch").addEventListener("click",e=>{if(e.target===$("fch"))fclose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fid!==null)fclose()});
+$("fcap").addEventListener("click",()=>{
+ if(fid===null)return;const sup=rows[fid].d[3],k=S.s[fid].k;
+ if(!sup){$("fcm").textContent="Cet article n’a pas de fournisseur renseigné.";return}
+ const ids=D.filter(d=>d[3]===sup).map(d=>d[0]);
+ ids.forEach(id=>{const o=S.s[id].k;["n","e","t","dl","fr"].forEach(f=>{o[f]=k[f]})});
+ save();bsc();$("fcm").textContent="Contact appliqué aux "+ids.length+" articles de "+sup+" (nom, e-mail, téléphone, délai, franco).";
+});
+/* ---- Connexion (verrou local) ---- */
+const AK="stock_conso_auth_v1",SK="stock_conso_sess";
+const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function hp(pw,salt){const en=new TextEncoder(),k=await crypto.subtle.importKey("raw",en.encode(pw),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",salt:en.encode(salt),iterations:150000,hash:"SHA-256"},k,256))}
+const getA=()=>{try{return JSON.parse(localStorage.getItem(AK))}catch(e){return null}};
+const sess=()=>{try{return sessionStorage.getItem(SK)==="1"}catch(e){return false}};
+let fails=0;
+function lerr(t){$("le").textContent=t}
+function lshow(){
+ const A=getA();
+ $("lt").textContent=A?"Connexion":"Créer votre accès";
+ $("ln").textContent=A?"":"Première utilisation : choisissez un identifiant et un mot de passe (6 caractères minimum).";
+ $("l2").hidden=!!A;$("lb").textContent=A?"Se connecter":"Créer l’accès";$("lf").hidden=!A;$("lr").hidden=true;
+ ["lp","l2","lx"].forEach(i=>$(i).value="");$("lu").value=A?A.u:"";lerr("");
+}
+function unlock(){
+ try{sessionStorage.setItem(SK,"1")}catch(e){}
+ document.body.classList.remove("locked");["lp","l2"].forEach(i=>$(i).value="");
+ const A=getA();$("blo").textContent="Se déconnecter"+(A?" ("+A.u.replace(/[<>&]/g,"")+")":"");
+}
+$("lb").addEventListener("click",async()=>{
+ const A=getA(),u=$("lu").value.trim(),p=$("lp").value;lerr("");
+ if(!(crypto&&crypto.subtle)){lerr("Connexion indisponible dans ce navigateur.");return}
+ if(!A){
+  if(u.length<2||p.length<6){lerr("Identifiant : 2 caractères min. Mot de passe : 6 caractères min.");return}
+  if(p!==$("l2").value){lerr("Les deux mots de passe sont différents.");return}
+  const s=hx(crypto.getRandomValues(new Uint8Array(16)));
+  try{localStorage.setItem(AK,JSON.stringify({u,s,h:await hp(p,s)}))}catch(e){lerr("Impossible d’enregistrer l’accès dans ce navigateur.");return}
+  unlock();return;
+ }
+ if(fails)await new Promise(r=>setTimeout(r,Math.min(5000,fails*700)));
+ if(u===A.u&&await hp(p,A.s)===A.h){fails=0;unlock()}else{fails++;lerr("Identifiant ou mot de passe incorrect.")}
+});
+["lu","lp","l2"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")$("lb").click()}));
+$("lf").addEventListener("click",()=>{$("lr").hidden=!$("lr").hidden});
+$("lz").addEventListener("click",()=>{
+ if($("lx").value.trim()!=="EFFACER"){lerr("Tapez EFFACER pour confirmer.");return}
+ try{[AK,KEY,BK].forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem(SK)}catch(e){}
+ location.reload();
+});
+$("blo").addEventListener("click",()=>{
+ try{sessionStorage.removeItem(SK)}catch(e){}
+ document.body.classList.add("locked");view("s");lshow();
+});
+$("fb").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$("fr").value=b.dataset.r;$("fb").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));$("fr").dispatchEvent(new Event("input"))});
+window.addEventListener("beforeprint",()=>{const v=!$("v-stock").hidden?"Économat – État du stock":!$("v-inv").hidden?"Feuille d’inventaire "+(imode==="g"?"général":"tournant"):"";$("ph").textContent=v?v+" – "+new Date().toLocaleDateString("fr-FR"):""});
+$("blo").hidden=true; /* connexion désactivée : accès direct à la page */
+</script></main></body></html>

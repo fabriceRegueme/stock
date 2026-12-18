@@ -989,14 +989,23 @@ function pdfBon(){
   ["SOCIETE GENERALE DE LOGISTIQUE","10, rue Clément Ader - ZA Les Hauts des Prés","77170 BRIE COMTE ROBERT"].forEach((t,i)=>doc.text(t,105,72+i*5,{align:"center"}));doc.setTextColor(20);
   doc.autoTable({startY:86,margin:{top:24,left:14,right:14,bottom:16},theme:"grid",head:[["ID","DESIGNATION","QUANTITE",dv?"PRIX UNITAIRE H.T PROPOSE":"UNITAIRE H.T",dv?"OBSERVATIONS":"TOTAL H.T"]],body,styles:{fontSize:8,cellPadding:1.2,minCellHeight:5.5,lineColor:[120,120,120],lineWidth:0.2,textColor:[20,20,20]},headStyles:{fillColor:[255,255,255],textColor:[20,20,20],fontStyle:"bold"},columnStyles:{0:{cellWidth:16},2:{halign:"right",cellWidth:22},3:{halign:"right",cellWidth:30},4:{halign:"right",cellWidth:30}},didParseCell:h=>{if(h.section==="head")h.cell.styles.halign="center"},
    didDrawPage:d=>{if(d.pageNumber>1){doc.setFontSize(9);doc.setFont("helvetica","bold");doc.setTextColor(20);doc.text((dv?"DEMANDE DE DEVIS":"BON DE COMMANDE")+" – "+(B.no||"")+(B.sup?" – "+B.sup:""),14,14);doc.setFont("helvetica","normal");doc.setLineWidth(0.2);doc.line(14,17,196,17)}}});
-  let y=doc.lastAutoTable.finalY+4;if(y>205){doc.addPage();y=24}
-  doc.rect(L,y,100,26);doc.setFont("helvetica","bold");doc.text("Commentaire :",L+2,y+5);doc.setFont("helvetica","normal");doc.text(doc.splitTextToSize(B.com||"",94).slice(0,3),L+2,y+10);
   const rs=[5.5,10,20].filter(r=>byr[r]);let tva=0;rs.forEach(r=>{tva+=byr[r]*r/100});
   const T=[["TOTAL H.T",pf(ht)]];(rs.length?rs:[20]).forEach(r=>T.push(["T.V.A "+String(r).replace(".",",")+"%",rs.length?pf(byr[r]*r/100):""]));T.push(["TOTAL T.T.C",pf(ht+tva)]);
-  if(dv){T.length=0;doc.setFontSize(8);doc.text(doc.splitTextToSize("Merci de nous adresser votre meilleure offre de prix (prix unitaires HT, délai de livraison, franco de port) pour les articles ci-dessus.",64),128,y+5);doc.setFontSize(9)}
+  if(dv)T.length=0;
+  const cH=24,tH=dv?24:T.length*6.5+2,sigH=34,blockH=Math.max(cH,tH)+6+sigH,nl=body.filter(r=>r[0]||r[1]).length;
+  let y=doc.lastAutoTable.finalY+4;
+  if(y+blockH>283){
+   doc.addPage();doc.setFont("helvetica","bold");doc.setFontSize(9);doc.setTextColor(20);
+   doc.text((dv?"DEMANDE DE DEVIS":"BON DE COMMANDE")+" – "+(B.no||"")+(B.sup?" – "+B.sup:""),14,14);
+   doc.setFont("helvetica","normal");doc.setLineWidth(0.2);doc.line(14,17,196,17);
+   doc.text("Suite et fin du document – "+nl+" ligne(s) d’articles",14,24);y=30;
+  }
+  doc.setFontSize(9);doc.setLineWidth(0.3);
+  doc.rect(L,y,100,cH);doc.setFont("helvetica","bold");doc.text("Commentaire :",L+2,y+5);doc.setFont("helvetica","normal");doc.text(doc.splitTextToSize(B.com||"",94).slice(0,2),L+2,y+10);
+  if(dv){doc.setFontSize(8);doc.text(doc.splitTextToSize("Merci de nous adresser votre meilleure offre de prix (prix unitaires HT, délai de livraison, franco de port) pour les articles ci-dessus.",64),128,y+5);doc.setFontSize(9)}
   T.forEach((x,i)=>{const yy=y+i*6.5;doc.setFont("helvetica",i===T.length-1?"bold":"normal");doc.text(x[0],128,yy+5);doc.text(x[1],R,yy+5,{align:"right"});doc.line(126,yy+7,R,yy+7)});
-  let s=y+Math.max(32,T.length*6.5+6);if(s>240){doc.addPage();s=24}
-  doc.setFillColor(238,238,238);doc.rect(L,s,91,40);doc.rect(L+91,s,91,40);doc.rect(L,s,91,6,"FD");doc.rect(L+91,s,91,6,"FD");
+  const s=y+Math.max(cH,tH)+6;
+  doc.setFillColor(238,238,238);doc.rect(L,s,91,sigH);doc.rect(L+91,s,91,sigH);doc.rect(L,s,91,6,"FD");doc.rect(L+91,s,91,6,"FD");
   doc.setFontSize(8);doc.setFont("helvetica","normal");doc.text("SIGNATURE RESPONSABLE",L+45.5,s+4,{align:"center"});doc.text("CACHET DE L’ENTREPRISE",L+136.5,s+4,{align:"center"});
   pdfPages(doc);pdfSave(doc,(dv?"demande-de-devis-":"bon-de-commande-")+String(B.no||"").replace(/[^\w-]+/g,"-")+".pdf",bm);
  }catch(e){bm("Erreur PDF : "+(e&&e.message||e))}

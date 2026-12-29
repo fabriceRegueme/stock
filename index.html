@@ -125,6 +125,7 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <div id="menubar" class="noprint" role="menubar">
 <div class="mbn"><button class="mbt">Fichier</button><div class="mbd" role="menu" hidden>
 <button class="mbi" data-go="b|bnew">Nouveau document (bon ou devis)</button>
+<button class="mbi" data-tab="h">Historique des bons…</button>
 <button class="mbi" data-rv="1">Valider la réception du bon de commande…</button>
 <button class="mbi" data-cb="1">Créer un bon avec les articles en rupture / à commander…</button><hr>
 <div class="mbl">Type de document</div>
@@ -169,7 +170,8 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <button class="mbi" data-tab="b">Bon de commande</button>
 <button class="mbi" data-tab="q">Étiquettes</button>
 <button class="mbi" data-tab="i">Inventaire</button>
-<button class="mbi" data-tab="r">Récap des commandes</button><hr>
+<button class="mbi" data-tab="r">Récap des commandes</button>
+<button class="mbi" data-tab="h">Historique des bons</button><hr>
 <button class="mbi" data-chk="ref" data-go="s|brf">Afficher la référence</button>
 <button class="mbi" data-chk="px" data-go="s|bhm">Afficher prix et TVA</button></div></div>
 <div class="mbn"><button class="mbt">Imprimer</button><div class="mbd" role="menu" hidden>
@@ -250,6 +252,12 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <div class="bar noprint" id="iact"><button id="iv">Valider l’inventaire</button><button class="tab" id="ith">Tout = théorique</button><button class="tab" id="ir">Vider les comptages</button><button class="tab" id="pdfi">Exporter en PDF</button><progress id="ipg" max="1" value="0"></progress><span class="note" id="ipt" style="margin:0;font-weight:bold"></span><span class="note" id="imsg" style="margin:0"></span></div>
 <div class="note noprint">Tournant : la séance propose les articles dont le dernier comptage est le plus ancien (jamais comptés en premier). Général : tous les articles. En validant, le stock prend la valeur comptée, l’écart est enregistré dans les mouvements et la date de comptage est mise à jour. Seuls les articles dont une quantité est saisie sont ajustés. L’onglet s’imprime comme feuille de comptage via l’export PDF.</div>
 <div class="card noprint" style="margin-top:12px"><h2>Historique des inventaires</h2><ul id="ih"></ul></div>
+</section>
+<section id="v-bh" hidden>
+<div class="bar noprint"><input type="search" id="bhq" placeholder="Rechercher (n°, fournisseur)…"><select id="bht"><option value="">Tous les types</option><option value="bc">Bons de commande</option><option value="dv">Demandes de devis</option></select><span class="note" id="bhs" style="margin:0"></span></div>
+<h2 style="margin:6px 0 8px">Historique des bons de commande et devis</h2>
+<div class="wrap" style="max-height:none"><table style="min-width:900px"><thead><tr><th>Date</th><th>N°</th><th>Type</th><th>Fournisseur</th><th class="n">Articles</th><th class="n">Total HT</th><th class="n">Total TTC</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="bhb"></tbody></table></div>
+<div class="note noprint">Chaque bon rempli est conservé automatiquement (200 maximum). « Ouvrir » le recharge dans l’onglet Bon de commande, « Dupliquer » en crée un nouveau avec les mêmes lignes.</div>
 </section>
 <section id="v-rc" hidden>
 <div class="bar noprint"><select id="rcc"><option value="">Toutes les catégories</option><option>Bureautique</option><option>Réserve</option><option>Bake off</option></select><select id="rcr"><option value="">Tous les rythmes</option><option value="m">Mensuel</option><option value="t">Trimestriel</option></select><label class="note" style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="rcd"> Détail des articles</label></div>
@@ -492,7 +500,7 @@ D.forEach(d=>calc(d[0]));kpi();logs();D.forEach(d=>fmtP(d[0]));
 const BK="stock_conso_bc_v1",today=()=>new Date().toLocaleDateString("fr-FR");
 let B={no:"BRIE 000021-2026",sup:"",date:today(),com:"",l:Array.from({length:20},()=>({id:"",q:"",p:""}))};
 try{const r=localStorage.getItem(BK);if(r)B=JSON.parse(r)}catch(e){}
-const bsave=()=>{try{localStorage.setItem(BK,JSON.stringify(B))}catch(e){}};
+const bsave=()=>{try{localStorage.setItem(BK,JSON.stringify(B))}catch(e){}bhSchedule()};
 const dec=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n};
 const fm=v=>v?eur.format(v):"-";
 const pid=v=>{const m=/^\s*([tm])\s*0*(\d+)\s*$/i.exec(String(v));return m?(m[1].toLowerCase()==="t"?1000:0)+ +m[2]:dec(v)};
@@ -534,17 +542,17 @@ $("bpre").addEventListener("click",()=>{
  $("bmsg").textContent=ds.length?ds.length+" article(s) ajouté(s) : ajustez les quantités (par défaut : seuil mini − stock, au minimum 1).":"Aucun article à commander pour ce fournisseur (renseignez les seuils mini dans l’onglet Stock).";
 });
 $("bnew").addEventListener("click",()=>{
- B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
+ bhUpsert();delete B.uid;B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
  B.l.splice(20);B.l.forEach(l=>{l.id=l.q=l.p=""});bEnsure(20);B.com="";B.date=today();delete B.recu;
  bfill();bcalc();bsave();$("bmsg").textContent="Nouveau bon créé : "+B.no;
 });
-function view(v){$("v-stock").hidden=v!=="s";$("v-bc").hidden=v!=="b";$("v-qr").hidden=v!=="q";$("t1").classList.toggle("on",v==="s");$("t2").classList.toggle("on",v==="b");$("t3").classList.toggle("on",v==="q");$("v-inv").hidden=v!=="i";$("t4").classList.toggle("on",v==="i");$("v-rc").hidden=v!=="r";if(v==="r")rcRender();if(v==="q")qrender();if(v==="i")irender()}
+function view(v){$("v-stock").hidden=v!=="s";$("v-bc").hidden=v!=="b";$("v-qr").hidden=v!=="q";$("t1").classList.toggle("on",v==="s");$("t2").classList.toggle("on",v==="b");$("t3").classList.toggle("on",v==="q");$("v-inv").hidden=v!=="i";$("t4").classList.toggle("on",v==="i");$("v-rc").hidden=v!=="r";if(v==="r")rcRender();$("v-bh").hidden=v!=="h";if(v==="h")bhRender();if(v==="q")qrender();if(v==="i")irender()}
 $("t1").addEventListener("click",()=>view("s"));$("t2").addEventListener("click",()=>view("b"));
 bfill();bcalc();
 /* ---- Sauvegarde : export / import ---- */
 const sm=t=>{$("sm").textContent=t};
 $("bx").addEventListener("click",async()=>{
- const data=JSON.stringify({v:1,exporte:new Date().toISOString(),stock:S,bc:B,inv:INV},null,1);
+ const data=JSON.stringify({v:1,exporte:new Date().toISOString(),stock:S,bc:B,inv:INV,bh:BH},null,1);
  let dl=null;try{dl=await claude.use("downloads")}catch(e){}
  if(!dl){$("xj").hidden=false;$("xj").value=data;$("xj").focus();$("xj").select();sm("Téléchargement indisponible dans cet affichage : le texte est sélectionné, copiez-le (Ctrl+C) dans un fichier .json. Pour un vrai fichier, ouvrez la page dans un nouvel onglet via son lien.");return}
  try{await dl.save({filename:"sauvegarde-stock-"+new Date().toISOString().slice(0,10)+".json",data});sm("Sauvegarde exportée.")}
@@ -563,6 +571,7 @@ $("fi").addEventListener("change",e=>{
    const lg=(Array.isArray(j.stock.log)?j.stock.log:[]).filter(l=>l&&ids.has(+l.id)&&!isNaN(+l.q)).slice(0,200).map(l=>({t:String(l.t).replace(/[<>&"']/g,"").slice(0,40),id:+l.id,q:+l.q}));
    S.log.splice(0,S.log.length,...lg);
    if(j.inv&&j.inv.g&&j.inv.t&&Array.isArray(j.inv.t.ids)&&j.inv.t.c&&j.inv.last&&Array.isArray(j.inv.hist)){INV=j.inv;isave()}
+   if(Array.isArray(j.bh)){BH=j.bh.filter(x=>x&&x.uid&&Array.isArray(x.l)).slice(0,200).map(x=>({uid:String(x.uid).replace(/[^\w]/g,""),no:String(x.no||"").slice(0,60),type:x.type==="dv"?"dv":"bc",sup:String(x.sup||"").slice(0,80),date:String(x.date||"").slice(0,20),com:String(x.com||"").slice(0,500),l:x.l.slice(0,300).map(l=>({id:String(l.id||"").slice(0,12),q:String(l.q??""),p:String(l.p??"")})),n:+x.n||0,ht:+x.ht||0,ttc:+x.ttc||0,recu:String(x.recu||"").slice(0,20),upd:+x.upd||0}));bhSave()}
    const s=v=>String(v==null?"":v).slice(0,500);
    Object.assign(B,{no:s(j.bc.no),sup:sups.includes(j.bc.sup)?j.bc.sup:"",date:s(j.bc.date),com:s(j.bc.com),type:j.bc.type==="dv"?"dv":"bc"});
    B.l.forEach((l,i)=>{const x=j.bc.l[i]||{};l.id=s(x.id);l.q=s(x.q);l.p=s(x.p)});
@@ -746,7 +755,7 @@ function cbOpen(){
  $("cbm").hidden=false;
 }
 function cbMake(i){
- const sup=i<0?null:cbs[i];
+ const sup=i<0?null:cbs[i];bhUpsert();delete B.uid;
  const ds=D.filter(d=>(sup===null||(d[3]||"")===sup)&&["AC","RU"].includes(stat(S.s[d[0]])[0]));
  B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
  B.date=today();B.com="";delete B.recu;B.sup=sup||"";B.type=$("cbt").value==="dv"?"dv":"bc";
@@ -865,20 +874,64 @@ $("rvo").addEventListener("click",()=>{
  rvToast("<b>Réception validée</b><br>"+n+" article(s), "+tot+" unité(s) ajoutée(s) au stock.<br>Mouvements enregistrés : « "+lab+" ».");
 });
 /* ---- Version ---- */
-const APP_VERSION="1.0.0",APP_DATE="2026-12-29";
+const APP_VERSION="1.0.1",APP_DATE="2026-12-29";
 /* À chaque modification : augmenter APP_VERSION / APP_DATE et ajouter une ligne EN TÊTE de CHANGELOG. */
 const CHANGELOG=[
+ ["1.0.1","2026-12-29","Historique des bons : chaque bon de commande ou devis rempli est conservé automatiquement (menu Fichier ou Affichage). Possibilité de le rouvrir, le dupliquer ou le supprimer ; inclus dans l’export et l’import des données."],
  ["1.0.0","2026-12-29","Mise en place du numéro de version, affiché dans la barre de menus, en bas de page et dans le menu Aide. Fonctions existantes : stock, bon de commande et demande de devis, réception avec ajout au stock, inventaire, étiquettes, récapitulatif par fournisseur, exports PDF et Excel."]
 ];
 $("ver").textContent="Version "+APP_VERSION;
 $("vf").textContent="Gestion des stocks – Consommables · Version "+APP_VERSION+" ("+fday(APP_DATE)+")";
 document.querySelector("[data-ver]").textContent="Version "+APP_VERSION+" – historique des modifications";
+/* ---- Historique des bons ---- */
+const BHK="stock_conso_bh_v1";
+let BH=[];try{const r=JSON.parse(localStorage.getItem(BHK));if(Array.isArray(r))BH=r}catch(e){}
+var bhT=0;
+const bhSave=()=>{try{localStorage.setItem(BHK,JSON.stringify(BH))}catch(e){}};
+const newUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const bhId=u=>String(u).replace(/[^\w]/g,"");
+function bhSchedule(){try{clearTimeout(bhT);bhT=setTimeout(bhUpsert,500)}catch(e){}}
+function bhTot(ls){let ht=0,ttc=0;ls.forEach(l=>{const d=D.find(x=>x[0]===pid(l.id)),q=dec(l.q),p=dec(l.p);const t=p===null||q===null?0:q*p;ht+=t;ttc+=t*(1+(d?S.s[d[0]].t:20)/100)});return{ht,ttc}}
+function bhUpsert(){
+ try{clearTimeout(bhT)}catch(e){}
+ const ls=B.l.filter(l=>D.find(x=>x[0]===pid(l.id))&&dec(l.q)>0);
+ if(!ls.length)return;
+ if(!B.uid){B.uid=newUid();try{localStorage.setItem(BK,JSON.stringify(B))}catch(e){}}
+ const t=bhTot(ls),e={uid:B.uid,no:B.no||"",type:B.type==="dv"?"dv":"bc",sup:B.sup||"",date:B.date||"",com:B.com||"",l:ls.map(l=>({id:l.id,q:l.q,p:l.p})),n:ls.length,ht:t.ht,ttc:t.ttc,recu:B.recu||"",upd:Date.now()};
+ const i=BH.findIndex(x=>x.uid===e.uid);if(i>=0)BH[i]=e;else BH.unshift(e);
+ BH.sort((a,b)=>b.upd-a.upd);BH.length=Math.min(BH.length,200);bhSave();
+ if(!$("v-bh").hidden)bhRender();
+}
+function bhRender(){
+ const q=$("bhq").value.toLowerCase(),ty=$("bht").value;
+ const arr=BH.filter(e=>(!ty||e.type===ty)&&(!q||((e.no||"")+" "+(e.sup||"")).toLowerCase().includes(q)));
+ $("bhb").innerHTML=arr.length?arr.map(e=>{const dv=e.type==="dv",u=bhId(e.uid);return `<tr><td>${escH(e.date)}</td><td><b>${escH(e.no)}</b></td><td>${dv?"Devis":"Bon de commande"}</td><td>${escH(e.sup||"(tous)")}</td><td class="n">${+e.n||0}</td><td class="n">${dv?"–":eur.format(+e.ht||0)}</td><td class="n">${dv?"–":eur.format(+e.ttc||0)}</td><td>${e.recu?"✓ Réceptionné le "+escH(e.recu):"En cours"}</td><td style="white-space:nowrap"><button class="tab" data-a="o" data-u="${u}">Ouvrir</button> <button class="tab" data-a="d" data-u="${u}">Dupliquer</button> <button class="tab" data-a="x" data-u="${u}">Supprimer</button></td></tr>`}).join(""):'<tr><td colspan="9">Aucun bon enregistré pour ces critères. Les bons que vous remplissez sont conservés automatiquement ici.</td></tr>';
+ $("bhs").textContent=arr.length+" document(s)";
+}
+["bhq","bht"].forEach(i=>$(i).addEventListener("input",bhRender));
+$("bhb").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const i=BH.findIndex(x=>bhId(x.uid)===b.dataset.u);if(i<0)return;const x=BH[i];
+ if(b.dataset.a==="x"){
+  if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Confirmer";setTimeout(()=>{b.dataset.c="";b.textContent="Supprimer"},4000);return}
+  BH.splice(i,1);bhSave();bhRender();return;
+ }
+ bhUpsert();
+ const dup=b.dataset.a==="d";
+ B.uid=dup?newUid():x.uid;
+ B.no=dup?(x.no||"").replace(/(\d+)(-\d{4})$/,(m,a,y)=>String(+a+1).padStart(a.length,"0")+y):x.no;
+ B.type=x.type==="dv"?"dv":"bc";B.sup=x.sup||"";B.date=dup?today():x.date;B.com=x.com||"";
+ if(dup||!x.recu)delete B.recu;else B.recu=x.recu;
+ B.l=x.l.map(l=>({id:String(l.id),q:String(l.q),p:String(l.p)}));while(B.l.length<20)B.l.push({id:"",q:"",p:""});
+ bEnsure(B.l.length);bfill();bcalc();bsave();view("b");
+ $("bmsg").textContent=(dup?"Document dupliqué : ":"Document ouvert : ")+B.no;
+});
 /* ---- Barre de menus ---- */
 const mbar=$("menubar");
 let printed=false;window.addEventListener("beforeprint",()=>{printed=true});
 function mclose(){mbar.querySelectorAll(".mbd").forEach(d=>d.hidden=true);mbar.querySelectorAll(".mbt").forEach(b=>b.classList.remove("on"))}
 function mstate(){
- const cur=!$("v-stock").hidden?"s":!$("v-bc").hidden?"b":!$("v-qr").hidden?"q":!$("v-rc").hidden?"r":"i";
+ const cur=!$("v-stock").hidden?"s":!$("v-bc").hidden?"b":!$("v-qr").hidden?"q":!$("v-rc").hidden?"r":!$("v-bh").hidden?"h":"i";
  mbar.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("chk",b.dataset.tab===cur));
  const rr=($("fb").querySelector("button.on")||{dataset:{r:""}}).dataset.r;
  mbar.querySelectorAll("[data-doctype]").forEach(b=>b.classList.toggle("chk",b.dataset.doctype===(B.type==="dv"?"dv":"bc")));

@@ -125,6 +125,7 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <div id="menubar" class="noprint" role="menubar">
 <div class="mbn"><button class="mbt">Fichier</button><div class="mbd" role="menu" hidden>
 <button class="mbi" data-go="b|bnew">Nouveau document (bon ou devis)</button>
+<button class="mbi" data-rv="1">Valider la réception du bon de commande…</button>
 <button class="mbi" data-cb="1">Créer un bon avec les articles en rupture / à commander…</button><hr>
 <div class="mbl">Type de document</div>
 <button class="mbi" data-doctype="bc">Bon de commande</button>
@@ -137,7 +138,8 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <button class="mbi" data-xls="b">Bon de commande</button>
 <button class="mbi" data-rpt="xls">Récap des commandes</button></div></div>
 <div class="mbn"><button class="mbt">Édition</button><div class="mbd" role="menu" hidden>
-<button class="mbi" data-go="b|bpre">Préremplir le bon avec les articles à commander</button><hr>
+<button class="mbi" data-go="b|bpre">Préremplir le bon avec les articles à commander</button>
+<button class="mbi" data-rv="1">Valider la réception du bon de commande…</button><hr>
 <button class="mbi" data-go="i|ip">Proposer une séance d’inventaire</button>
 <button class="mbi" data-go="i|ith">Marquer tout comme conforme (compté = théorique)</button>
 <button class="mbi" data-go="i|ir">Vider les comptages</button>
@@ -220,7 +222,7 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <div class="card"><h2>Derniers mouvements</h2><ul id="lg"></ul></div>
 </div></div>
 <section id="v-bc" hidden>
-<div class="bar noprint"><select id="bty" title="Type de document"><option value="bc">Bon de commande</option><option value="dv">Demande de devis</option></select><select id="bsup"><option value="">Tous les fournisseurs</option></select><button id="bpre">Préremplir avec les articles à commander</button><button class="tab" id="bnew">Nouveau bon</button><button class="tab" id="pdfb">Exporter en PDF</button></div>
+<div class="bar noprint"><select id="bty" title="Type de document"><option value="bc">Bon de commande</option><option value="dv">Demande de devis</option></select><select id="bsup"><option value="">Tous les fournisseurs</option></select><span class="note" id="brc" style="margin:0;font-weight:bold;color:var(--ok)"></span><button id="bpre">Préremplir avec les articles à commander</button><button class="tab" id="bnew">Nouveau bon</button><button class="tab" id="pdfb">Exporter en PDF</button></div>
 <div class="note noprint" id="bmsg">Saisissez l’ID d’un article (M001, T001…) : la désignation et le prix se remplissent seuls. Pour imprimer : « Exporter en PDF » (ouvrez la page dans un onglet à part si le téléchargement est indisponible), ou le menu Exporter → PDF de la page.</div>
 <div class="note noprint" id="bfr" style="margin:0 0 6px"></div>
 <div class="doc">
@@ -274,6 +276,12 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <div class="bar" style="margin:0"><button id="fcap" class="tab">Appliquer le contact à tous les articles de ce fournisseur</button><button id="fcx">Fermer</button></div>
 <div class="note" id="fcm" style="margin:0"></div>
 </div></div>
+<div id="rvm" class="noprint" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:55;overflow:auto"><div class="card" style="max-width:780px;margin:6vh auto;display:flex;flex-direction:column;gap:8px">
+<h2>Réception du bon de commande</h2><div class="note" id="rvt" style="margin:0"></div>
+<div class="wrap" style="max-height:48vh;overflow:auto"><table style="min-width:600px"><thead><tr><th>ID</th><th>Désignation</th><th class="n">Commandé</th><th class="n">Reçu</th><th class="n">Stock : actuel → après</th></tr></thead><tbody id="rvl"></tbody></table></div>
+<label class="note" id="rvfl" style="margin:0;align-items:center;gap:6px;display:none"><input type="checkbox" id="rvfc"> Réceptionner à nouveau (ce bon a déjà été réceptionné)</label>
+<div class="bar" style="margin:0"><button id="rvo">Valider la réception et ajouter au stock</button><button class="tab" id="rvall">Tout reçu</button><button class="tab" id="rvnone">Rien reçu</button><button class="tab" id="rvx">Annuler</button></div>
+<div class="note" id="rvmsg" style="margin:0"></div></div></div>
 <div id="cbm" class="noprint" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:55;overflow:auto"><div class="card" style="max-width:540px;margin:8vh auto;display:flex;flex-direction:column;gap:8px"><h2>Créer un bon de commande ou une demande de devis</h2><div class="note" style="margin:0">Articles en rupture ou à commander (stock inférieur ou égal au seuil mini). Choisissez le fournisseur : un nouveau bon est créé avec ses articles. Quantité proposée : seuil mini − stock (au minimum 1), à ajuster ensuite.</div><label class="note" style="margin:0">Type de document <select id="cbt"><option value="bc">Bon de commande</option><option value="dv">Demande de devis</option></select></label>
 <div id="cbl" style="display:flex;flex-direction:column;gap:6px"></div><div class="bar" style="margin:0"><button id="cbx" class="tab">Annuler</button></div></div></div>
 <div id="plk" class="card noprint" hidden style="position:fixed;right:14px;bottom:14px;z-index:60;max-width:300px;font-size:13px"></div>
@@ -524,7 +532,7 @@ $("bpre").addEventListener("click",()=>{
 });
 $("bnew").addEventListener("click",()=>{
  B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
- B.l.splice(20);B.l.forEach(l=>{l.id=l.q=l.p=""});bEnsure(20);B.com="";B.date=today();
+ B.l.splice(20);B.l.forEach(l=>{l.id=l.q=l.p=""});bEnsure(20);B.com="";B.date=today();delete B.recu;
  bfill();bcalc();bsave();$("bmsg").textContent="Nouveau bon créé : "+B.no;
 });
 function view(v){$("v-stock").hidden=v!=="s";$("v-bc").hidden=v!=="b";$("v-qr").hidden=v!=="q";$("t1").classList.toggle("on",v==="s");$("t2").classList.toggle("on",v==="b");$("t3").classList.toggle("on",v==="q");$("v-inv").hidden=v!=="i";$("t4").classList.toggle("on",v==="i");$("v-rc").hidden=v!=="r";if(v==="r")rcRender();if(v==="q")qrender();if(v==="i")irender()}
@@ -721,7 +729,7 @@ function xlBon(){
  if(B.com)aoa.push([],["Commentaire",B.com]);
  xlFinish(X,aoa,dv?"Demande de devis":"Bon de commande",[10,60,12,dv?24:14,dv?24:16],null,(dv?"demande-de-devis-":"bon-de-commande-")+String(B.no||"").replace(/[^\w-]+/g,"-")+".xlsx",bx);
 }
-function btype(){const dv=B.type==="dv";$("bty").value=dv?"dv":"bc";document.title=(dv?"Demande de devis":"Bon de commande")+" – Gestion des stocks";document.body.classList.toggle("dv",dv);$("bti").textContent=dv?"DEMANDE DE DEVIS":"BON DE COMMANDE";$("bnl").textContent=dv?"DEVIS N° :":"CDE N° :"}
+function btype(){const dv=B.type==="dv";$("brc").textContent=B.recu?"✓ Réceptionné le "+B.recu:"";$("bty").value=dv?"dv":"bc";document.title=(dv?"Demande de devis":"Bon de commande")+" – Gestion des stocks";document.body.classList.toggle("dv",dv);$("bti").textContent=dv?"DEMANDE DE DEVIS":"BON DE COMMANDE";$("bnl").textContent=dv?"DEVIS N° :":"CDE N° :"}
 $("bty").addEventListener("input",e=>{B.type=e.target.value==="dv"?"dv":"bc";btype();bsave()});
 /* ---- Créer un bon avec les articles en rupture / à commander ---- */
 let cbs=[];
@@ -738,7 +746,7 @@ function cbMake(i){
  const sup=i<0?null:cbs[i];
  const ds=D.filter(d=>(sup===null||(d[3]||"")===sup)&&["AC","RU"].includes(stat(S.s[d[0]])[0]));
  B.no=B.no.replace(/(\d+)(-\d{4})$/,(m,a,b)=>String(+a+1).padStart(a.length,"0")+b);
- B.date=today();B.com="";B.sup=sup||"";B.type=$("cbt").value==="dv"?"dv":"bc";
+ B.date=today();B.com="";delete B.recu;B.sup=sup||"";B.type=$("cbt").value==="dv"?"dv":"bc";
  B.l=ds.map(d=>{const o=S.s[d[0]],st=num(o.st)??0,m=num(o.m)??0,c=num(o.c)??0;return{id:pad(d[0]),q:String(Math.max(1,Math.ceil(m-st))),p:o.p===""?"":String(o.p)}});
  while(B.l.length<20)B.l.push({id:"",q:"",p:""});
  bEnsure(B.l.length);bfill();bcalc();bsave();
@@ -823,6 +831,36 @@ function xlRc(){
   saveBlob(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),"recap-commandes-"+iday()+".xlsx",say);
  }catch(e){say("Erreur Excel : "+(e&&e.message||e))}
 }
+/* ---- Réception du bon de commande : ajout au stock ---- */
+function rvToast(t){const b=$("plk");b.innerHTML=t+'<br><a href="#" id="plx">Fermer</a>';b.hidden=false;$("plx").onclick=ev=>{ev.preventDefault();b.hidden=true}}
+function rvLines(){return B.l.map(l=>({prod:D.find(d=>d[0]===pid(l.id)),q:dec(l.q)})).filter(x=>x.prod&&x.q!==null&&x.q>0)}
+function rvUpd(){
+ $("rvl").querySelectorAll("tr").forEach(tr=>{const i=tr.querySelector("input"),id=+i.dataset.id,st=num(S.s[id].st)??0,r=num(i.value)??0;tr.querySelector(".rva").textContent=st+" → "+(st+Math.max(0,r))});
+}
+function rvOpen(){
+ if(B.type==="dv"){rvToast("<b>Une demande de devis ne se réceptionne pas.</b><br>Passez le document en « Bon de commande » pour valider une réception.");return}
+ const ls=rvLines();
+ if(!ls.length){rvToast("<b>Aucune ligne à réceptionner.</b><br>Le bon doit contenir des articles avec une quantité.");return}
+ $("rvt").textContent="Bon "+(B.no||"")+(B.sup?" – "+B.sup:"")+" : indiquez les quantités effectivement reçues (0 = non reçu). Elles seront ajoutées au stock et enregistrées dans les mouvements."+(B.recu?" ⚠ Ce bon a déjà été réceptionné le "+B.recu+".":"");
+ $("rvl").innerHTML=ls.map(x=>`<tr><td>${pad(x.prod[0])}</td><td>${escH(x.prod[1])}</td><td class="n">${x.q}</td><td class="n"><input type="number" min="0" step="any" value="${x.q}" data-id="${x.prod[0]}" data-q="${x.q}"></td><td class="n rva"></td></tr>`).join("");
+ $("rvfl").style.display=B.recu?"flex":"none";$("rvfc").checked=false;$("rvmsg").textContent="";
+ rvUpd();$("rvm").hidden=false;
+}
+$("rvl").addEventListener("input",rvUpd);
+$("rvall").addEventListener("click",()=>{$("rvl").querySelectorAll("input").forEach(i=>i.value=i.dataset.q);rvUpd()});
+$("rvnone").addEventListener("click",()=>{$("rvl").querySelectorAll("input").forEach(i=>i.value=0);rvUpd()});
+$("rvx").addEventListener("click",()=>{$("rvm").hidden=true});
+$("rvm").addEventListener("click",e=>{if(e.target===$("rvm"))$("rvm").hidden=true});
+$("rvo").addEventListener("click",()=>{
+ if(B.recu&&!$("rvfc").checked){$("rvmsg").textContent="Ce bon est déjà réceptionné : cochez « Réceptionner à nouveau » pour confirmer.";return}
+ const d0=new Date().toLocaleDateString("fr-FR"),lab=(d0+" réception "+(B.no||"")).replace(/[<>&"']/g,"").slice(0,60);
+ let n=0,tot=0;
+ $("rvl").querySelectorAll("input").forEach(i=>{const q=num(i.value),id=+i.dataset.id;if(q===null||q<=0)return;
+  const o=S.s[id];o.st=(num(o.st)??0)+q;rows[id].tr.querySelector('[data-k="st"]').value=o.st;S.log.unshift({t:lab,id,q});calc(id);n++;tot+=q});
+ if(!n){$("rvmsg").textContent="Aucune quantité reçue saisie : rien à ajouter au stock.";return}
+ B.recu=d0;bsave();kpi();logs();save();btype();$("rvm").hidden=true;
+ rvToast("<b>Réception validée</b><br>"+n+" article(s), "+tot+" unité(s) ajoutée(s) au stock.<br>Mouvements enregistrés : « "+lab+" ».");
+});
 /* ---- Barre de menus ---- */
 const mbar=$("menubar");
 let printed=false;window.addEventListener("beforeprint",()=>{printed=true});
@@ -850,6 +888,7 @@ mbar.addEventListener("click",e=>{
  if(it.dataset.irh!==undefined){view("i");$("ifb").querySelector('[data-r="'+it.dataset.irh+'"]').click()}
  if(it.dataset.chk==="inc"){view("i");$("inc").click()}
  if(it.dataset.doctype){view("b");B.type=it.dataset.doctype;btype();bsave()}
+ if(it.dataset.rv){view("b");rvOpen()}
  if(it.dataset.cb){cbOpen()}
  if(it.dataset.rpt){view("r");(it.dataset.rpt==="pdf"?pdfRc:xlRc)()}
  if(it.dataset.xls){view(it.dataset.xls);({s:xlStock,i:xlInv,b:xlBon})[it.dataset.xls]()}

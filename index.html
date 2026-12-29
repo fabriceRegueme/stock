@@ -185,7 +185,9 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <button class="mbi" data-go="b|pdfb">Bon de commande</button>
 <button class="mbi" data-rpt="pdf">Récap des commandes</button></div></div>
 <div class="mbn"><button class="mbt">Aide</button><div class="mbd" role="menu" hidden>
-<button class="mbi" data-help="1">Raccourcis et conseils</button></div></div>
+<button class="mbi" data-help="1">Raccourcis et conseils</button>
+<button class="mbi" data-ver="1">Version – historique des modifications</button></div></div>
+<span id="ver" class="note" style="margin:0 10px 0 auto;align-self:center;white-space:nowrap"></span>
 </div>
 <h1>Gestion des stocks – Consommables</h1>
 <div class="sub">Les champs sur fond vert sont modifiables. Les données restent dans ce navigateur (sauvegarde automatique).</div>
@@ -276,6 +278,7 @@ body.locked main>:not(#lock){display:none}body:not(.locked) #lock{display:none}#
 <div class="bar" style="margin:0"><button id="fcap" class="tab">Appliquer le contact à tous les articles de ce fournisseur</button><button id="fcx">Fermer</button></div>
 <div class="note" id="fcm" style="margin:0"></div>
 </div></div>
+<div class="note noprint" id="vf" style="text-align:right;margin-top:16px"></div>
 <div id="rvm" class="noprint" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:55;overflow:auto"><div class="card" style="max-width:780px;margin:6vh auto;display:flex;flex-direction:column;gap:8px">
 <h2>Réception du bon de commande</h2><div class="note" id="rvt" style="margin:0"></div>
 <div class="wrap" style="max-height:48vh;overflow:auto"><table style="min-width:600px"><thead><tr><th>ID</th><th>Désignation</th><th class="n">Commandé</th><th class="n">Reçu</th><th class="n">Stock : actuel → après</th></tr></thead><tbody id="rvl"></tbody></table></div>
@@ -861,6 +864,15 @@ $("rvo").addEventListener("click",()=>{
  B.recu=d0;bsave();kpi();logs();save();btype();$("rvm").hidden=true;
  rvToast("<b>Réception validée</b><br>"+n+" article(s), "+tot+" unité(s) ajoutée(s) au stock.<br>Mouvements enregistrés : « "+lab+" ».");
 });
+/* ---- Version ---- */
+const APP_VERSION="1.0.0",APP_DATE="2026-12-29";
+/* À chaque modification : augmenter APP_VERSION / APP_DATE et ajouter une ligne EN TÊTE de CHANGELOG. */
+const CHANGELOG=[
+ ["1.0.0","2026-12-29","Mise en place du numéro de version, affiché dans la barre de menus, en bas de page et dans le menu Aide. Fonctions existantes : stock, bon de commande et demande de devis, réception avec ajout au stock, inventaire, étiquettes, récapitulatif par fournisseur, exports PDF et Excel."]
+];
+$("ver").textContent="Version "+APP_VERSION;
+$("vf").textContent="Gestion des stocks – Consommables · Version "+APP_VERSION+" ("+fday(APP_DATE)+")";
+document.querySelector("[data-ver]").textContent="Version "+APP_VERSION+" – historique des modifications";
 /* ---- Barre de menus ---- */
 const mbar=$("menubar");
 let printed=false;window.addEventListener("beforeprint",()=>{printed=true});
@@ -888,6 +900,7 @@ mbar.addEventListener("click",e=>{
  if(it.dataset.irh!==undefined){view("i");$("ifb").querySelector('[data-r="'+it.dataset.irh+'"]').click()}
  if(it.dataset.chk==="inc"){view("i");$("inc").click()}
  if(it.dataset.doctype){view("b");B.type=it.dataset.doctype;btype();bsave()}
+ if(it.dataset.ver){const b=$("plk");b.style.maxHeight="60vh";b.style.overflow="auto";b.innerHTML="<b>Gestion des stocks – version "+APP_VERSION+"</b>"+CHANGELOG.slice(0,20).map(c=>"<br><br><b>"+c[0]+"</b> · "+fday(c[1])+"<br>"+c[2]).join("")+'<br><br><a href="#" id="plx">Fermer</a>';b.hidden=false;$("plx").onclick=ev=>{ev.preventDefault();b.hidden=true}}
  if(it.dataset.rv){view("b");rvOpen()}
  if(it.dataset.cb){cbOpen()}
  if(it.dataset.rpt){view("r");(it.dataset.rpt==="pdf"?pdfRc:xlRc)()}
